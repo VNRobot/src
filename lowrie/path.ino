@@ -5,6 +5,11 @@ Arduino nano
 Robot walking path
 */
 
+// maximal speed
+#define PATH_MAX_SPEED                4
+// step size mm
+#define PATH_STEP_SIZE                90
+
 // direction state
 enum diState {
   DI_FORWARD_OK = 10,
@@ -18,305 +23,288 @@ enum diState {
 // path parameters structure
 typedef struct pathParameters {
   short maximalStep;
+  short sizeDevider;
   bool stepTurningEnabled;
   bool stepsDistanceCountEnabled;
 } pathParameters;
 
 // robot state
 pathParameters pathParams = {
-  120,                    // short maximalStep;
+  PATH_STEP_SIZE,         // short maximalStep;
+  2,                      // short sizeDevider;
   false,                  // bool stepTurningEnabled;
   false                   // bool stepsDistanceCountEnabled
 };
 
 // speed relative value from 0 to 2
-char speedMultiplierAbsolute = 0;
-// walking direction
-bool walkFrward = true;
+char speedNow = 0;
 // distance to the target mm
-short distanceToTarget = 0;
+short distanceToTarget = 100;
 // on the path flag
 bool onThePath = false;
-// speed multiplier
-char speedMultiplierParam = 0;
+// path attached flag
+bool pathAttached = false;
 
 // calculate absolute speed
 void _setAbsoluteSpeed(short direction) {
-  if (speedMultiplierAbsolute < -speedMultiplierParam) {
-    speedMultiplierAbsolute ++;
-  }
-  if (speedMultiplierAbsolute > speedMultiplierParam) {
-    speedMultiplierAbsolute --;
-  }
   // walking mode
   if (distanceToTarget > 0) {
     // plan to go
-    if ((direction < DI_FORWARD_TURN) && (direction > - DI_FORWARD_TURN)) {
+    if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
       // go forward
-      if (speedMultiplierAbsolute < speedMultiplierParam) {
-        speedMultiplierAbsolute ++;
+      if (speedNow < PATH_MAX_SPEED) {
+        speedNow ++;
       }
-      walkFrward = true;
+    } else if ((direction < DI_FORWARD_TURN) && (direction > - DI_FORWARD_TURN)) {
+      // go forward slow
+      if (speedNow < PATH_MAX_SPEED / 2) {
+        speedNow ++;
+      }
+      if (speedNow > PATH_MAX_SPEED / 2) {
+        speedNow --;
+      }
     } else if ((direction < DI_FORWARD_STAND) && (direction > - DI_FORWARD_STAND)) {
       // stand and turn
-      if (speedMultiplierAbsolute > 0) {
-        speedMultiplierAbsolute --;
+      if (speedNow > 0) {
+        speedNow --;
       }
-      walkFrward = true;
+      if (speedNow < 0) {
+        speedNow ++;
+      }
     } else if ((direction < DI_BACKWARD_STAND) && (direction > - DI_BACKWARD_STAND)) {
-      // stand and turn
-      speedMultiplierAbsolute = 0;
-      walkFrward = false;
+      // go back slow
+      if (speedNow > -PATH_MAX_SPEED / 2) {
+        speedNow --;
+      }
+      if (speedNow < -PATH_MAX_SPEED / 2) {
+        speedNow ++;
+      }
     } else {
       // go back
-      if (speedMultiplierAbsolute < speedMultiplierParam) {
-        speedMultiplierAbsolute ++;
+      if (speedNow > -PATH_MAX_SPEED) {
+        speedNow --;
       }
-      walkFrward = false;
     }
   } else {
     // arrived to the destnation
-    if (speedMultiplierAbsolute > 0) {
-      speedMultiplierAbsolute --;
+    if (speedNow > 0) {
+      speedNow --;
     }
-    walkFrward = true;
+    if (speedNow < 0) {
+      speedNow ++;
+    }
   }
 }
 
 // calculate side speed
 char _sideSpeed(short direction, char speed) {
-  if (walkFrward) {
-    // forward
-    if (direction >= DI_FORWARD_OK) {
-      if (speed < speedMultiplierParam) {
-        speed ++;
-      }
-      //if (speed < speedMultiplierParam) {
-      //  speed ++;
-      //}
+  // forward
+  if (direction >= DI_FORWARD_OK) {
+    if (speed < PATH_MAX_SPEED) {
+      speed ++;
     }
-    if (direction <= - DI_FORWARD_OK) {
-      if (speed > 0) {
-        speed --;
-      }
-      //if (speed > 0) {
-      //  speed --;
-      //}
+  }
+  if (direction >= DI_FORWARD_FAR_TURN) {
+    if (speed < PATH_MAX_SPEED) {
+      speed ++;
     }
-  } else {
-    // backward
-    if (direction <= - DI_FORWARD_OK) {
-      if (speed < speedMultiplierParam) {
-        speed ++;
-      }
-      //if (speed < speedMultiplierParam) {
-      //  speed ++;
-      //}
+  }
+  if (direction <= - DI_FORWARD_OK) {
+    if (speed > -PATH_MAX_SPEED) {
+      speed --;
     }
-    if (direction >= DI_FORWARD_OK) {
-      if (speed > 0) {
-        speed --;
-      }
-      //if (speed > 0) {
-      //  speed --;
-      //}
+  }
+  if (direction <= - DI_FORWARD_FAR_TURN) {
+    if (speed > -PATH_MAX_SPEED) {
+      speed --;
     }
   }
   return speed;
 }
 
-// init path
-void initPath(short stepSize, short speed, bool turning, bool counting) {
-  pathParams.maximalStep = stepSize;
-  speedMultiplierParam = speed;
+// attach path
+void attachPath(short sizeDevider, bool turning, bool counting) {
+  pathAttached = true;
+  pathParams.sizeDevider = sizeDevider;
   pathParams.stepTurningEnabled = turning;
   pathParams.stepsDistanceCountEnabled = counting;
 }
 
 // get speed
 void updatePath(short direction) {
-  // calculate speed
-  _setAbsoluteSpeed(direction);
-  // step turning
-  m_legsValue.fl.speed = _sideSpeed(-direction, speedMultiplierAbsolute);
-  m_legsValue.fr.speed = _sideSpeed(direction, speedMultiplierAbsolute);
-  // disable step turning
-  if (!pathParams.stepTurningEnabled) {
-    if (m_legsValue.fl.speed < m_legsValue.fr.speed) {
-      m_legsValue.fl.speed = m_legsValue.fr.speed;
-    } else if (m_legsValue.fr.speed < m_legsValue.fl.speed) {
-      m_legsValue.fr.speed = m_legsValue.fl.speed;
-    }
-  }
-  // apply direction
-  if (!walkFrward) {
-    m_legsValue.fl.speed = -m_legsValue.fl.speed;
-    m_legsValue.fr.speed = -m_legsValue.fr.speed;
-  }
-  // set rear legs speed and lift point
-  m_legsValue.rl.speed = m_legsValue.fl.speed;
-  m_legsValue.rr.speed = m_legsValue.fr.speed;
-  // calculated distance to target
-  if (pathParams.stepsDistanceCountEnabled) {
-    // step size
-    short stepSize = pathParams.maximalStep / ROBOT_SIZE_DEVIDER;
-    // update distance to target
-    if (distanceToTarget > stepSize) {
-      distanceToTarget -= stepSize;
+  if (pathAttached) {
+    // calculate speed
+    _setAbsoluteSpeed(direction);
+    if (pathParams.stepTurningEnabled) {
+      // step turning
+      m_mainData.speedLeft = _sideSpeed(-direction, speedNow);
+      m_mainData.speedRight = _sideSpeed(direction, speedNow);
     } else {
-      distanceToTarget = 0;
+      m_mainData.speedLeft = speedNow;
+      m_mainData.speedRight = speedNow;
     }
-  }
-}
-
-/*
-// update distance to target in cm
-void updateDistancePath(short distance) {
-  distanceToTarget += distance * 10;
-}
-
-// get distance to target in cm
-short getDistancePath(void) {
-  return distanceToTarget / 10;
-}
-*/
-// calculate new direction
-short calculateNewDirectionPath(unsigned char inputState, short wallAngle, short direction) {
-  if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
-    // direction is close to the target
-    onThePath = true;
-  }
-  if (inputState == IN_NORMAL) {
-    // no obstacle
-    if (!onThePath) {
-      // stop turning
-      if (direction > DI_FORWARD_OK) {
-        direction = DI_FORWARD_OK;
-      } else if (direction < - DI_FORWARD_OK) {
-        direction = - DI_FORWARD_OK;
+    // calculated distance to target
+    if (pathParams.stepsDistanceCountEnabled) {
+      // step size
+      short stepSize = pathParams.maximalStep / pathParams.sizeDevider;
+      // update distance to target
+      if (distanceToTarget > stepSize) {
+        distanceToTarget -= stepSize;
+      } else {
+        distanceToTarget = 0;
       }
-      return direction;
     }
-    return 0;
   }
-  // surface is flat
-  // obstacle present
-  if (onThePath) {
-    onThePath = false;
-    switch (inputState) {
-      case IN_OBSTACLE_FRONT:
-        {
-          if (wallAngle > 0) {
-            direction = DI_BACKWARD_TURN;
-          } else {
-            direction = - DI_BACKWARD_TURN;
-          }
-        }
-      break;
-      case IN_OBSTACLE_FRONTLEFT:
-        {
-          direction = DI_BACKWARD_STAND;
-        }
-      break;
-      case IN_OBSTACLE_FRONTRIGHT:
-        {
-          direction = - DI_BACKWARD_STAND;
-        }
-      break;
-      case IN_OBSTACLE_LEFT:
-        {
-          direction = DI_FORWARD_STAND;
-        }
-      break;
-      case IN_OBSTACLE_RIGHT:
-        {
-          direction = - DI_FORWARD_STAND;
-        }
-      break;
-      case IN_FAR_OBSTACLE_FRONT:
-        {
-          if (wallAngle > 0) {
-            direction = DI_FORWARD_TURN;
-          } else {
-            direction = - DI_FORWARD_TURN;
-          }
-        }
-      break;
-      case IN_FAR_OBSTACLE_LEFT:
-        {
-          direction = DI_FORWARD_FAR_TURN;
-        }
-      break;
-      case IN_FAR_OBSTACLE_RIGHT:
-        {
-          direction = - DI_FORWARD_FAR_TURN;
-        }
-      break;
-      default:
-        Serial.print(F(" Wrong input path state "));
-      break;
+}
+
+// calculate new direction
+short calculateNewDirectionPath(char inputState, short wallAngle, short direction) {
+  if (pathAttached) {
+    if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
+      // direction is close to the target
+      onThePath = true;
     }
-  } else {
-    // keep turning
-    switch (inputState) {
-      case IN_OBSTACLE_FRONT:
-        {
-          if (direction > 0) {
-            direction = DI_BACKWARD_TURN;
-          } else {
-            direction = - DI_BACKWARD_TURN;
-          }
+    if (inputState == IN_NORMAL) {
+      // no obstacle
+      if (!onThePath) {
+        // stop turning
+        if (direction > DI_FORWARD_OK) {
+          direction = DI_FORWARD_OK;
+        } else if (direction < - DI_FORWARD_OK) {
+          direction = - DI_FORWARD_OK;
         }
-      break;
-      case IN_OBSTACLE_FRONTLEFT:
-      case IN_OBSTACLE_FRONTRIGHT:
-        {
-          if (direction > 0) {
+        return direction;
+      }
+      return 0;
+    }
+    // surface is flat
+    // obstacle present
+    if (onThePath) {
+      onThePath = false;
+      switch (inputState) {
+        case IN_OBSTACLE_FRONT:
+          {
+            if (wallAngle > 0) {
+              direction = DI_BACKWARD_TURN;
+            } else {
+              direction = - DI_BACKWARD_TURN;
+            }
+          }
+        break;
+        case IN_OBSTACLE_FRONTLEFT:
+          {
             direction = DI_BACKWARD_STAND;
-          } else {
+          }
+        break;
+        case IN_OBSTACLE_FRONTRIGHT:
+          {
             direction = - DI_BACKWARD_STAND;
           }
-        }
-      break;
-      case IN_OBSTACLE_LEFT:
-      case IN_OBSTACLE_RIGHT:
-        {
-          if (direction > 0) {
+        break;
+        case IN_OBSTACLE_LEFT:
+          {
             direction = DI_FORWARD_STAND;
-          } else {
+          }
+        break;
+        case IN_OBSTACLE_RIGHT:
+          {
             direction = - DI_FORWARD_STAND;
           }
-        }
-      break;
-      case IN_FAR_OBSTACLE_FRONT:
-        {
-          if (direction > 0) {
-            direction = DI_FORWARD_TURN;
-          } else {
-            direction = - DI_FORWARD_TURN;
+        break;
+        case IN_FAR_OBSTACLE_FRONT:
+          {
+            if (wallAngle > 0) {
+              direction = DI_FORWARD_TURN;
+            } else {
+              direction = - DI_FORWARD_TURN;
+            }
           }
-        }
-      break;
-      case IN_FAR_OBSTACLE_LEFT:
-        {
-          direction = DI_FORWARD_FAR_TURN;
-        }
-      break;
-      case IN_FAR_OBSTACLE_RIGHT:
-        {
-          direction = - DI_FORWARD_FAR_TURN;
-        }
-      break;
-      default:
-        Serial.print(F(" Wrong input path state "));
-      break;
+        break;
+        case IN_FAR_OBSTACLE_LEFT:
+          {
+            direction = DI_FORWARD_FAR_TURN;
+          }
+        break;
+        case IN_FAR_OBSTACLE_RIGHT:
+          {
+            direction = - DI_FORWARD_FAR_TURN;
+          }
+        break;
+        default:
+        break;
+      }
+    } else {
+      // keep turning
+      switch (inputState) {
+        case IN_OBSTACLE_FRONT:
+          {
+            if (direction > 0) {
+              direction = DI_BACKWARD_TURN;
+            } else {
+              direction = - DI_BACKWARD_TURN;
+            }
+          }
+        break;
+        case IN_OBSTACLE_FRONTLEFT:
+        case IN_OBSTACLE_FRONTRIGHT:
+          {
+            if (direction > 0) {
+              direction = DI_BACKWARD_STAND;
+            } else {
+              direction = - DI_BACKWARD_STAND;
+            }
+          }
+        break;
+        case IN_OBSTACLE_LEFT:
+        case IN_OBSTACLE_RIGHT:
+          {
+            if (direction > 0) {
+              direction = DI_FORWARD_STAND;
+            } else {
+              direction = - DI_FORWARD_STAND;
+            }
+          }
+        break;
+        case IN_FAR_OBSTACLE_FRONT:
+          {
+            if (direction > 0) {
+              direction = DI_FORWARD_TURN;
+            } else {
+              direction = - DI_FORWARD_TURN;
+            }
+          }
+        break;
+        case IN_FAR_OBSTACLE_LEFT:
+          {
+            direction = DI_FORWARD_FAR_TURN;
+          }
+        break;
+        case IN_FAR_OBSTACLE_RIGHT:
+          {
+            direction = - DI_FORWARD_FAR_TURN;
+          }
+        break;
+        default:
+        break;
+      }
     }
+    return direction;
   }
-  return direction;
+  return 0;
 }
 
 // set distance to target in cm
 void setDistancePath(short distance) {
   // convert to mm
   distanceToTarget = distance * 10;
+}
+
+// init path
+void initPath(void) {
+}
+
+// set side speed
+void setSideSpeed(char speedLeft, char speedRight) {
+  m_mainData.speedLeft = speedLeft;
+  m_mainData.speedRight = speedRight;
 }

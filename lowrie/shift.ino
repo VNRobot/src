@@ -5,35 +5,38 @@ Arduino nano
 Robot legs shift forward motion patterns
 */
 
+// shift forward mm
+#define SHIFT_FORWARD                 16
 // walking compensation parameters
-#define ROCK_FORWARD_COMPENSATION   8
-#define SPEED_COMPENSATION          0
-#define STATIC_BALLANCE_MULIPLIER   4
-#define STATIC_BALLANCE_MAX         20
+#define STATIC_BALLANCE_MAX           20
+// static ballance multiplier
+#define STATIC_BALLANCE_MULIPLIER     4
 
 // pattern state structure
 typedef struct shiftParam {
   short shiftForward;
+  short quickShiftMultiplier;
   bool walkEnabled;
-  bool rockEnabled;
   bool ballanceEnabled;
 } shiftParam;
 
 // robot parameters
 shiftParam shParam = {
-  0,                        // short shiftForward;
+  SHIFT_FORWARD,            // short shiftForward;
+  5,                        // short quickShiftMultiplier;
   false,                    // bool walkEnabled;
-  false,                    // bool rockEnabled;
   false                     // bool ballanceEnabled;
 };
 
 // legs shift buffers
-short shiftValueFL = 0;
-short shiftValueFR = 0;
-short shiftValueRL = 0;
-short shiftValueRR = 0;
+short shiftBufferFL = 0;
+short shiftBufferFR = 0;
+short shiftBufferRL = 0;
+short shiftBufferRR = 0;
 // static ballance
-// short staticForward = 0;
+short staticForward = 0;
+// shift attached flag
+bool shiftAttached = false;
 
 /*
 uses
@@ -41,61 +44,32 @@ m_legsValue
 m_gyroState
 */
 
-/*
-// get rockforward value. front negative, rear positive
-short _getRockForward(unsigned char legState) {
-  short rockForward = 0;
-  switch (legState) {
-    case LEG_BEFORE_LIFTING:
-    case LEG_AFTER_LOWERING:
-    {
-      rockForward = ROCK_FORWARD_COMPENSATION / 2;
-    }
-    break;
-    case LEG_LIFTING:
-    case LEG_LIFTED:
-    case LEG_LOWERING:
-    {
-      rockForward = ROCK_FORWARD_COMPENSATION;
-    }
-    break;
-    default:
-    break;
-  }
-  return rockForward;
-}
-*/
-
 // get leg shift forward
-short _getLegShiftForward(unsigned char state, unsigned char maxSpeed, short sideSpeed, short shiftForward, short targets) {
+short _getLegShiftForward(char counter, char state, short sideSpeed, short shiftForward) {
   switch (state) {
-    case LEG_LIFTED:
-    {
-      // quick forward
-      if (sideSpeed < 0) {
-        shiftForward += maxSpeed;
-        if (shiftForward > targets) {
-          shiftForward = targets;
-        }
-      } else {
-        shiftForward -= maxSpeed;
-        if (shiftForward < targets) {
-          shiftForward = targets;
-        }
-      }
-    }
-    break;
     case LEG_LINEAR:
     case LEG_BEFORE_LIFTING:
     case LEG_LIFTING:
-    case LEG_LOWERING:
     case LEG_AFTER_LOWERING:
     {
       // linear  walking shift
-      shiftForward += sideSpeed * LINEAR_LEG_SPEED;
-      if (shiftForward > STEP_SIZE * SPEED_MAX) {
-        shiftForward = STEP_SIZE * SPEED_MAX;
+      shiftForward += sideSpeed;
+    }
+    break;
+    case LEG_LIFTED:
+    {
+      // quick forward
+      if (counter < mainTiming.halfCycle) {
+        shiftForward = -counter * shParam.quickShiftMultiplier * sideSpeed;
+      } else {
+        shiftForward = (mainTiming.fullCycle - counter) * shParam.quickShiftMultiplier * sideSpeed;
       }
+    }
+    break;
+    case LEG_LOWERING:
+    {
+      // start point
+      shiftForward = (counter - mainTiming.halfCycle) * sideSpeed;
     }
     break;
     default:
@@ -104,94 +78,68 @@ short _getLegShiftForward(unsigned char state, unsigned char maxSpeed, short sid
   return shiftForward;
 }
 
-// set step limit
-short _setStepLimit(short step) {
-  if (step > STEP_SIZE * SPEED_MAX) {
-    step = STEP_SIZE * SPEED_MAX;
-  } else if (step < -STEP_SIZE * SPEED_MAX) {
-    step = -STEP_SIZE * SPEED_MAX;
-  }
-  return step;
-}
 
-// get servo motor steps for speed 2 to - 2
-void setWalkPatternsShiftCount(void) {
-  // disable walking
-  if (! shParam.walkEnabled) {
-    m_legsValue.fl.speed = 0;
-    m_legsValue.fr.speed = 0;
-    m_legsValue.rl.speed = 0;
-    m_legsValue.rr.speed = 0;
-  }
-  // maximal speed for lifted leg
-  short speedMaxL = LIFTED_LEG_SPEED;
-  short speedMaxR = LIFTED_LEG_SPEED;
-  // set direction
-  //bool goForward = true;
-  //if ((m_legsValue.fl.speed < 0) || (m_legsValue.fr.speed < 0)) {
-  //  goForward = false;
-  //}
-  if (m_legsValue.fl.speed < 0) {
-    m_legsValue.fl.targets = STEP_SIZE * SPEED_MAX;
-    m_legsValue.rl.targets = STEP_SIZE * SPEED_MAX;
-    speedMaxL = -LIFTED_LEG_SPEED;
-  } else {
-    m_legsValue.fl.targets = -STEP_SIZE * SPEED_MAX;
-    m_legsValue.rl.targets = -STEP_SIZE * SPEED_MAX;
-  }
-  if (m_legsValue.fr.speed < 0) {
-    m_legsValue.fr.targets = STEP_SIZE * SPEED_MAX;
-    m_legsValue.rr.targets = STEP_SIZE * SPEED_MAX;
-    speedMaxR = -LIFTED_LEG_SPEED;
-  } else {
-    m_legsValue.fr.targets = -STEP_SIZE * SPEED_MAX;
-    m_legsValue.rr.targets = -STEP_SIZE * SPEED_MAX;
-  }
-  // find maximal and absolute speed
-  /*
-  // shift forward to direction of movement
-  short speedShift = 0;
-  if (goForward) {
-    speedShift = SPEED_COMPENSATION;
-  } else {
-    speedShift = -SPEED_COMPENSATION;
-  }
-    */
-  /*
-  // ballance
-  if (shParam.ballanceEnabled) {
-    short staticForwardTemp = (short)(m_gyroState.aPitchNow * STATIC_BALLANCE_MULIPLIER);
-    if ((staticForward > staticForwardTemp) && (staticForward > -STATIC_BALLANCE_MAX)) {
-      staticForward --;
-    } else if ((staticForward < staticForwardTemp) && (staticForward < STATIC_BALLANCE_MAX)) {
-      staticForward ++;
-    }
-  }
-    */
-  // final
-  // set forward shift
-  shiftValueFL = _getLegShiftForward(m_legsValue.fl.state, speedMaxL, m_legsValue.fl.speed, shiftValueFL, m_legsValue.fl.targets);
-  shiftValueFR = _getLegShiftForward(m_legsValue.fr.state, speedMaxR, m_legsValue.fr.speed, shiftValueFR, m_legsValue.fr.targets);
-  shiftValueRL = _getLegShiftForward(m_legsValue.rl.state, speedMaxL, m_legsValue.rl.speed, shiftValueRL, m_legsValue.rl.targets);
-  shiftValueRR = _getLegShiftForward(m_legsValue.rr.state, speedMaxR, m_legsValue.rr.speed, shiftValueRR, m_legsValue.rr.targets);
-  /*
-  // center mass movement
-  short rockForward = 0;
-  if (shParam.rockEnabled) {
-    rockForward = _getRockForward(m_legsValue.rl.state) + _getRockForward(m_legsValue.rr.state) -_getRockForward(m_legsValue.fl.state) - _getRockForward(m_legsValue.fr.state);
-  }
-    */
-  // final shift
-  m_legsValue.fl.shift = _setStepLimit(shiftValueFL); //  + shParam.shiftForward); // staticForward + rockForward + speedShift
-  m_legsValue.fr.shift = _setStepLimit(shiftValueFR); //  + shParam.shiftForward); // staticForward + rockForward + speedShift
-  m_legsValue.rl.shift = _setStepLimit(shiftValueRL); //  + shParam.shiftForward); // staticForward + rockForward + speedShift
-  m_legsValue.rr.shift = _setStepLimit(shiftValueRR); //  + shParam.shiftForward); // staticForward + rockForward + speedShift
+// attach shift
+void attachShift(short quickShiftMultiplier, bool walk, bool ballance) {
+  shiftAttached = true;
+  shParam.quickShiftMultiplier = quickShiftMultiplier;
+  shParam.walkEnabled = walk;
+  shParam.ballanceEnabled = ballance;
 }
 
 // init shift 
-void initShift(short shiftForward, bool walk, bool ballance, bool rock) {
-  shParam.shiftForward = shiftForward;
-  shParam.walkEnabled = walk;
-  shParam.ballanceEnabled = ballance;
-  shParam.rockEnabled = rock;
+void initShift(void) {
+}
+
+// set forward ballance
+char setBallanceShiftCount(bool master, char staticBallance) {
+  if (shiftAttached) {
+    // ballance
+    if (master) {
+      if (shParam.ballanceEnabled) {
+        short staticForwardTemp = (short)(m_gyroState.aPitchNow * STATIC_BALLANCE_MULIPLIER);
+        if ((staticForward > staticForwardTemp) && (staticForward > -STATIC_BALLANCE_MAX)) {
+          staticForward --;
+        } else if ((staticForward < staticForwardTemp) && (staticForward < STATIC_BALLANCE_MAX)) {
+          staticForward ++;
+        }
+      }
+    } else {
+      staticForward = staticBallance;
+    }
+  }
+  return staticForward;
+}
+
+// get servo motor steps for speed 2 to - 2
+void setWalkShiftCount(bool walkingModeNow) {
+  if (shiftAttached) {
+    // disable walking
+    if (! shParam.walkEnabled) {
+      m_mainData.speedLeft = 0;
+      m_mainData.speedRight = 0;
+    }
+    if (walkingModeNow) {
+      // set forward shift
+      shiftBufferFL = _getLegShiftForward(m_legsValue.fl.count, m_legsValue.fl.state, m_mainData.speedLeft, shiftBufferFL);
+      shiftBufferFR = _getLegShiftForward(m_legsValue.fr.count, m_legsValue.fr.state, m_mainData.speedRight, shiftBufferFR);
+      shiftBufferRL = _getLegShiftForward(m_legsValue.rl.count, m_legsValue.rl.state, m_mainData.speedLeft, shiftBufferRL);
+      shiftBufferRR = _getLegShiftForward(m_legsValue.rr.count, m_legsValue.rr.state, m_mainData.speedRight, shiftBufferRR);
+      // final shift
+      m_legsValue.fl.shift = staticForward + shiftBufferFL + shParam.shiftForward;
+      m_legsValue.fr.shift = staticForward + shiftBufferFR + shParam.shiftForward;
+      m_legsValue.rl.shift = staticForward + shiftBufferRL + shParam.shiftForward;
+      m_legsValue.rr.shift = staticForward + shiftBufferRR + shParam.shiftForward;
+    } else {
+      m_legsValue.fl.shift = 0;
+      m_legsValue.fr.shift = 0;
+      m_legsValue.rl.shift = 0;
+      m_legsValue.rr.shift = 0;
+    }
+  }
+}
+
+// set shift forward
+void setShiftForward(short shiftForwrd) {
+  shParam.shiftForward = SHIFT_FORWARD + shiftForwrd;
 }

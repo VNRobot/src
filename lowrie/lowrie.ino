@@ -7,39 +7,32 @@ Main file
 
 #include <EEPROM.h>
 #include <Servo.h>
+#include <Wire.h>
 
-// software version hardcoded. should be changed manually
-#define ROBOT_VERSION           25
-// input grounded 0 - 1023
-#define INPUT_GROUNDED          400
-// main time delay in ms. bigger the number slower the robot
-#define TIME_DELAY              24
 // low hight in mm. upper arm is horizontal
-#define HIGHT_LOW               80
-// normal hight mm
-#define HIGHT_DEFAULT           110
-// maximal hight mm
-#define HIGHT_MAX               160
-// lift value
-#define LIFT_DEFAULT            40
-// calibration angle
-#define CALIBRATION_ANGLE_MIN   -15
-#define CALIBRATION_ANGLE_MAX   15
+#define SERVO_HIGHT_LOW               80
+// normal hight
+#define SERVO_HIGHT_DEFAULT           120
+// maximal hight
+#define SERVO_HIGHT_MAX               160
 // robot size devider
-#define ROBOT_SIZE_DEVIDER      1
-// leg lift point
-#define LIFT_POINT              5
-// step size mm
-#define STEP_SIZE               50
-// step margine
-#define STEP_MARGINE            10
-// maximal speed
-#define SPEED_MAX               2
-// lifted leg speed
-#define LIFTED_LEG_SPEED        10
-// linear leg speed
-#define LINEAR_LEG_SPEED        3
+#define MAIN_ROBOT_SIZE_DEVIDER       2
 
+// pin numbers for servo motors
+enum dPinsServo {
+  EL1_MOTOR = 2,
+  EL2_MOTOR = 3,
+  ER1_MOTOR = 4,
+  ER2_MOTOR = 5,
+  FL1_MOTOR = 6,
+  FL2_MOTOR = 7,
+  FR1_MOTOR = 8,
+  FR2_MOTOR = 9,
+  RL1_MOTOR = 10,
+  RL2_MOTOR = 11,
+  RR1_MOTOR = 12,
+  RR2_MOTOR = 13
+};
 // input state
 enum inState {
   IN_OBSTACLE_FRONT,
@@ -110,22 +103,18 @@ enum lState {
   LEG_LOWERING,
   LEG_AFTER_LOWERING
 };
-// leg location
-enum legLoc {
-  FRONT_LEG,
-  REAR_LEG,
-  WRONG_LEG
-};
-
 // structure for one leg data
 typedef struct leg {
   short hight;
   short shift;
-  unsigned char state;
-  char speed;
-  short targeth;
-  short targets;
-  unsigned char location;
+  char state;
+  char count;
+  char angle1;
+  char angle2;
+  char calibration1;
+  char calibration2;
+  char center1;
+  char center2;
 } leg;
 // legs motors structure
 typedef struct allLegs {
@@ -133,16 +122,9 @@ typedef struct allLegs {
   leg fr;
   leg rl;
   leg rr;
+  leg el;
+  leg er;
 } allLegs;
-// structure for four legs
-typedef struct quad {
-  short fl;
-  short fr;
-  short rl;
-  short rr;
-  bool enabledF;
-  bool enabledR;
-} quad;
 // acc and gyro data structure
 typedef struct accRoll {
   short aRollNow;              // relative roll  now    
@@ -155,36 +137,87 @@ typedef struct accRoll {
   short aLiftRL;               // dynamic ballance when leg is lifted
   short aLiftRR;               // dynamic ballance when leg is lifted
 } accRoll;
+// main data structure
+typedef struct masterData {
+  char robotVersion;           // software version
+  bool masterDevice;           // master device flag
+  char mainCounter;            // main counter
+  char patternNow;             // current pattern
+  char speedLeft;              // left side speed
+  char speedRight;             // right side speed
+  char currentState;           // current received from other device
+  char shiftForward;           // shift forward ballance
+  char directionCorrection;        // direction correction
+} masterData;
+
+//---------------servo motors-------------------------------
+
+// init servo library
+Servo servo_el_1;
+Servo servo_el_2;
+Servo servo_er_1;
+Servo servo_er_2;
+Servo servo_fl_1;
+Servo servo_fl_2;
+Servo servo_fr_1;
+Servo servo_fr_2;
+Servo servo_rl_1;
+Servo servo_rl_2;
+Servo servo_rr_1;
+Servo servo_rr_2;
 
 //---------------global variables---------------------------
 // gyro state
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
-allLegs m_legsValue = {HIGHT_DEFAULT, -STEP_SIZE, LEG_LINEAR, 0, HIGHT_DEFAULT, -STEP_SIZE - STEP_MARGINE, WRONG_LEG,
-                       HIGHT_DEFAULT, -STEP_SIZE, LEG_LINEAR, 0, HIGHT_DEFAULT, -STEP_SIZE - STEP_MARGINE, WRONG_LEG,
-                       HIGHT_DEFAULT,  STEP_SIZE, LEG_LINEAR, 0, HIGHT_DEFAULT, STEP_SIZE + STEP_MARGINE, WRONG_LEG,
-                       HIGHT_DEFAULT,  STEP_SIZE, LEG_LINEAR, 0, HIGHT_DEFAULT, STEP_SIZE + STEP_MARGINE, WRONG_LEG};
+allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
+                       SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60,
+                       SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
+                       SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60,
+                       SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
+                       SERVO_HIGHT_LOW, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60};
+// master data
+masterData m_mainData {
+  25,                 //char robotVersion;           // software version
+  true,               //bool masterDevice;           // master device flag
+  0,                  //char mainCounter;            // main counter
+  P_STANDGO,          //char patternNow;             // current pattern
+  0,                  //char speedLeft;              // left side speed
+  0,                  //char speedRight;             // right side speed
+  C_NORMAL,           //char currentState;           // current received from other device
+  0,                  //char shiftForward;           // shift forward ballance
+  0                   //char directionCorrection;    // direction correction
+};
 //----------------------------------------------------------
-// main counter
-unsigned char mCounter = 0;
 // variable for temporary use
-unsigned char i;
+int i;
 
 // check button pressed
 bool m_getButtonPressed(void) {
     bool modeButtonPressed = false;
-    if (analogRead(A6) < INPUT_GROUNDED) {
+    if (analogRead(A6) < 400) {
     modeButtonPressed = true;
     // block until button released
-    while (analogRead(A6) < INPUT_GROUNDED) {
+    while (analogRead(A6) < 400) {
       delay(100);
     }
   }
   return modeButtonPressed;
 }
 
+// check master device flag
+bool _getMasterFlag(void) {
+  // use pin 2
+  pinMode(2, INPUT_PULLUP);
+  delay(100);
+  if (digitalRead(2) == 0) {
+    return false;
+  }
+  return true;
+}
+
 // quick and other patterns
-void _doQuickAndOther(unsigned char patternNow) {
+void _doQuickAndOther(char patternNow) {
   switch (patternNow) {
     case Q_RESETGIRO:
     {
@@ -193,29 +226,39 @@ void _doQuickAndOther(unsigned char patternNow) {
     break;
     case Q_DOLOW:
     {
-      setServo(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 20);
+      setServo(0, 0, 20);
     }
     break;
     case Q_DOSTAND:
     {
-      setServo(HIGHT_DEFAULT, HIGHT_DEFAULT, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 20);
+      setServo(45, 45, 20);
     }
     break;
     case Q_DORECOVER:
     {
-      setServoQuick(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 500);
+      //setServoQuick(0, 0, 500);
       if (m_gyroState.aRollAverage < 0) {
-        setServoQuick(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 500);
+        //setServoQuick(0, 80, 500);
       } else {
-        setServoQuick(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 500);
+        //setServoQuick(80, 0, 500);
       }
-      setServoQuick(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 500);
+      //setServoQuick(0, 0, 500);
+      setFlippedGyro(false);
+      //setFlippedGeometry(1, 1);
+      setServo(45, 45, 20);
     }
     break;
     case Q_DOFLIP:
       // do nothing for now
     case Q_DORESET:
     {
+      if (m_gyroState.aUpsideAverage < 0) {
+        setFlippedGyro(true);
+        //setFlippedGeometry(-1, -1);
+      } else {
+        setFlippedGyro(false);
+        //setFlippedGeometry(1, 1);
+      }
     }
     break;
     case Q_REPEAT:
@@ -228,141 +271,240 @@ void _doQuickAndOther(unsigned char patternNow) {
     case Q_DODOWN:
     {
       // disable motors
-      setServo(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 20);
+      setServo(-10, -10, 20);
       detachServo();
-      //detachCenter();
     }
     break;
     default:
-      Serial.println(F("Wrong pattern"));
     break;
   }
 }
 
 // set motors and read sensors
 void _doCycle(void) {
-  // process legs movement
-  if (getWalkingModeInTask()) {
-    // set legs state
-    updateLegsCounter();
-    // set legs shift
-    setWalkPatternsShiftCount();
-    // set legs lift
-    setLegsLiftCount(readSwitchesCount());
-  }
+  // forward ballance
+  m_mainData.shiftForward = setBallanceShiftCount(m_mainData.masterDevice, m_mainData.shiftForward);
+  // set legs shift
+  setWalkShiftCount(getWalkingModeInTask());
+  // === sets m_legsValue.xx.shift
+  // set legs lift
+  setWalkLiftsCount(getWalkingModeInTask());
+  // === sets m_legsValue.xx.hight
+  // calculate motor angle
+  updateLegsGeometry();
+  // === sets m_legsValue.xx.anglex
+  // update center motors
+  updateCenterCount();
+  // === sets m_legsValue.er.anglex
   updateLegsServoCount();
-  delay(TIME_DELAY);
+  // === motors set ===
+  // do communication
+  if (m_mainData.mainCounter == 0) {
+    // send once at the beginning of the pattern
+    sendSerial();
+  }
+  doSleepHalfTime();
+  // try to receive in every count
+  receiveSerial();
+  doSleepHalfTime();
   // runs only after delay
   // update motor pattern point
-  mCounter = updateCounter();
+  m_mainData.mainCounter = updateCounter(getWalkingModeInTask(), m_mainData.masterDevice);
+  // === sets m_legsValue.xx.count
+  // === sets m_legsValue.xx.state
   // update current readings
-  updateCurrentCount(mCounter);
+  updateCurrentCount(m_mainData.mainCounter);
   // update gyro readings
-  updateGyroCount(mCounter);
+  updateGyroCount(m_mainData.mainCounter);
+  // === sets m_gyroState
   // update sensor readings
-  updateInputsCount(mCounter);
+  updateInputsCount(m_mainData.mainCounter);
 }
 
-// runs once on boot or reset
-void setup() {
-  // Start serial for debugging
-  Serial.begin(9600);
-  Serial.println(F("Device started"));
-  delay(200);
-  // -------init shift------- 
-  // short shiftForward, bool walk, bool ballance, bool rock
-  initShift(0, true, false, false);
-  // -------init leg lift------- 
-  // short legHight, short legLift, bool sideBallance, bool compensation
-  initLifts(HIGHT_DEFAULT, LIFT_DEFAULT, false, false);
-  // check button press
-  bool calibrationMode = m_getButtonPressed();
-  unsigned char version = EEPROM.read(0);
-  if (version != ROBOT_VERSION) {
-    calibrationMode = true;
+// attach components
+void _attachComponents(bool master) {
+  attachCounter();
+  if (master) {
+    attachTasks();
+    // short sizeDevider, bool turning, bool counting
+    attachPath(MAIN_ROBOT_SIZE_DEVIDER, true, false);
   }
-  // -------init switches------- 
-  // bool calibrationMode, bool swFrontEnable, bool swRearEnable
-  initSwitches(calibrationMode, false, false);
-  // -------init sensors inputs-------
-  // bool calibrationMode, short legHight, bool sensorsEnabled, bool extraInputsEnabled
-  initInputs(calibrationMode, HIGHT_DEFAULT, false, false);
-  enableObstacleInputs(false);
-  enableEdgeInputs(false);
-  // -------attach legs servo-------
-  attachServo();
-  // -------init current readings-------
+  if (master) {
+    // bool cEnabled
+    attachCenter(false);
+  }
+  // bool extraEnabled
+  attachCurrent(true);
+  if (master) {
+    attachGyro();
+  }
+  if (master) {
+    // short legHight, short sizeDevider, bool sensorsEnabled, bool extraInputsEnabled
+    attachInputs(SERVO_HIGHT_DEFAULT, MAIN_ROBOT_SIZE_DEVIDER, false, false);
+  }
+  attachSerial();
+  // short legHight, bool sideBallance
+  attachLifts(SERVO_HIGHT_DEFAULT, false);
+  // short quickShiftMultiplier, bool walk, bool ballance
+  attachShift(getQuickShiftMuliplierCounter(), true, false);
+  // bool frontE, bool rearE, bool extraE, bool extraF, bool extraR, bool extraEx
+  attachGeometry(true, true, false, false, true, false);
+  if (master) {
+    // bool frontE, bool rearE, bool extraE, bool centerE
+    attachServo(true, true, false, true);
+  } else {
+    // bool frontE, bool rearE, bool extraE, bool centerE
+    attachServo(true, true, false, false);
+  }
+}
+
+// init components
+void _initComponents(bool calibrationMode) {
+  // init counter
+  initCounter();
+  // init shift 
+  initShift();
+  // init lifts
+  initLifts();
+  // init geometry
+  initGeometry();
+  // init sensors inputs
+  initInputs(calibrationMode);
   // bool calibrationMode, bool extraEnabled
-  initCurrent(calibrationMode, true);
+  initCurrent(calibrationMode);
+  // init center servo motors
+  initCenter();
   // init legs servo motors
   initServo(calibrationMode);
   if (calibrationMode) {
     delay(1000);
     // lift legs for gyro calibration
-    setServo(HIGHT_LOW, HIGHT_LOW, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 20);
+    setCenter(0);
+    setServo(-10, -10, 20);
+    delay(1000);
   }
-  // -------init gyro-------
+  // init gyro
   initGyro(calibrationMode);
+  // === sets m_gyroState
+  if (calibrationMode) {
+    // write software version
+#ifdef ESP32
+    EEPROM.write(0, m_mainData.robotVersion);
+    EEPROM.commit();
+#else
+    EEPROM.update(0, m_mainData.robotVersion);
+#endif
+    // disable motors
+    detachServo();
+    delay(20000);
+  } else {
+    // explore mode
+    // init tasks
+    initTasks();
+    // init path
+    initPath();
+    setDistancePath(100); // cm
+    updatePath(0);
+    // === sets m_legsValue.xx.speed
+    initSerial();
+  }
+}
+
+// set robot state
+void _setState(char newState) {
+  switch (newState) {
+    case ROBOT_NORM:
+    {
+      enableObstacleInputs(true);
+      enableEdgeInputs(false);
+    }
+    break;
+    case ROBOT_INO:
+    {
+      enableObstacleInputs(true);
+      enableEdgeInputs(false);
+    }
+    break;
+    case ROBOT_CRAWL:
+    {
+      enableObstacleInputs(true);
+      enableEdgeInputs(false);
+    }
+    break;
+    default:
+    break;
+  }
+}
+
+// runs once on boot or reset
+void setup() {
+  // Start serial for debugging
+  delay(200);
+  Serial.begin(9600);
+  delay(500);
+  // Start wire
+  Wire.begin(); 
+  delay(100);
+  // check master flag
+  m_mainData.masterDevice = _getMasterFlag();
+  // attach software components
+  _attachComponents(m_mainData.masterDevice);
+  // check button press
+  bool calibrationMode = m_getButtonPressed();
+  char version = EEPROM.read(0);
+  if (version != m_mainData.robotVersion) {
+    calibrationMode = true;
+  }
+  _initComponents(calibrationMode);
   delay(200);
   updateGyroCount(0);
+  // === sets m_gyroState
   delay(20);
   resetGyro();
   delay(20);
   updateGyroCount(0);
-  if (calibrationMode) {
-    // write software version
-    #ifdef BOARD_ESP32
-      EEPROM.write(0, ROBOT_VERSION);
-      EEPROM.commit();
-    #else
-      EEPROM.update(0, ROBOT_VERSION);
-    #endif
-    // disable motors
-    detachServo();
-    Serial.println(F(" Calibration complete. Please restart now"));
-    delay(20000);
-  }
   delay(200);
-  setServo(HIGHT_DEFAULT, HIGHT_DEFAULT, - STEP_SIZE - STEP_MARGINE, STEP_SIZE + STEP_MARGINE, 20);
+  setCenter(0);
+  setServo(45, 45, 20);
   // update current readings
   updateCurrentCount(0);
   // read proximity sensors
   updateInputsCount(0);
-  // explore mode
-  Serial.println(F("Entering explore mode"));
-  // -------init tasks-------
-  initTasks();
-  // load task and pattern. direction is 0
-  // -------init path-------
-  // short stepSize, short speed, bool turning, bool counting
-  initPath(STEP_SIZE, SPEED_MAX, false, false);
-  setDistancePath(100); // cm
-  updatePath(0);
-  // -------init counter-------
-  // short mainCycle, char timeShift
-  initCounter(32);
-  // start counter
-  mCounter = updateCounter();
-  delay(200);
+  // bool walkingModeNow
+  m_mainData.mainCounter = updateCounter(true, m_mainData.masterDevice);
+  // === sets m_legsValue.xx.count
+  // === sets m_legsValue.xx.state
 }
 
 // the loop function runs over and over again forever
 void loop() {
-  if (mCounter == 0) {
-    // set new pattern and task
-    setPatternAndTask(getCurrentState(), getGyroState());
-    // get pattern
-    unsigned char patternNow = getPatternOfTask();
-    if (patternNow == P_STANDGO) {
-      // normal walking to avoid obstacles
-      // get and set new direction
-      setDirectionGyro(calculateNewDirectionPath(getInputState(), getWallAngleInputs(), getDirectionGyro()));
-      // update path
-      updatePath(getDirectionGyro());
+  if (m_mainData.mainCounter == 0) {
+    if (m_mainData.masterDevice) {
+      // set new pattern and task
+      setPatternAndTask(getCurrentState(), getGyroState());
+      // get pattern
+      m_mainData.patternNow = getPatternOfTask();
+    }
+    if (m_mainData.patternNow == P_STANDGO) {
+      if (m_mainData.masterDevice) {
+        // normal walking to avoid obstacles
+        // get and set new direction
+        setDirectionGyro(calculateNewDirectionPath(getInputState(), getWallAngleInputs(), getDirectionGyro()));
+        m_mainData.directionCorrection = getDirectionCharGyro();
+        // update path
+        updatePath(getDirectionGyro());
+        setDirectionCenter(m_mainData.directionCorrection);
+      } else {
+        // set speed
+        setSideSpeed(m_mainData.speedLeft, m_mainData.speedRight);
+        setDirectionCenter(-m_mainData.directionCorrection);
+      }
+      // check for robot state
+      _setState(stateUpdate(getSurfaceBumpyGyro(), getSurfaceFlatGyro(), getExtraInputState()));
       _doCycle();
     } else {
       // quick and non walking patterns
-      _doQuickAndOther(patternNow);
+      _doQuickAndOther(m_mainData.patternNow);
     }
   } else {
     // cycle in the middle of pattern
