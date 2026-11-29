@@ -8,7 +8,7 @@ Robot walking path
 // maximal speed
 #define PATH_MAX_SPEED                4
 // step size mm
-#define PATH_STEP_SIZE                90
+#define PATH_STEP_SIZE                70
 
 // direction state
 enum diState {
@@ -57,6 +57,12 @@ m_legsValue
 void _setAbsoluteSpeed(short direction) {
   // walking mode
   if (distanceToTarget > 0) {
+    // check max speed
+    if (speedNow > pathParams.maximalSpeed) {
+      speedNow = pathParams.maximalSpeed;
+    } else if (speedNow < - pathParams.maximalSpeed) {
+      speedNow = - pathParams.maximalSpeed;
+    }
     // plan to go
     if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
       // go forward
@@ -150,6 +156,17 @@ void updatePath(short direction) {
     } else {
       m_mainData.speedLeft = speedNow;
       m_mainData.speedRight = speedNow;
+    }
+    // set direction
+    if (m_mainData.speedLeft < 0) {
+      m_mainData.directionLeft = - 1;
+    } else {
+      m_mainData.directionLeft = 1;
+    }
+    if (m_mainData.speedRight < 0) {
+      m_mainData.directionRight = - 1;
+    } else {
+      m_mainData.directionRight = 1;
     }
     // target shift
     short targetL = - (pathParams.maximalStep * m_mainData.speedLeft) / pathParams.maximalSpeed;

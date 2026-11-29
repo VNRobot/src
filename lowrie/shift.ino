@@ -14,7 +14,7 @@ Robot legs shift forward motion patterns
 // lifted leg speed
 #define LIFTED_SPEED_MAX              16
 // maximal shift
-#define WALK_SHIFT_MAX                90
+#define WALK_SHIFT_MAX                70
 
 // pattern state structure
 typedef struct shiftParam {

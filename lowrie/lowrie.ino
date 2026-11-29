@@ -108,7 +108,6 @@ typedef struct leg {
   short hight;
   short shift;
   short shifTarget;
-  //short shifTargetPending;
   short shifBuffer;
   char state;
   char count;
@@ -144,10 +143,14 @@ typedef struct accRoll {
 typedef struct masterData {
   char robotVersion;           // software version
   bool masterDevice;           // master device flag
-  char mainCounter;            // main counter
+  char theCounter;             // main counter
+  char counterLeft;            // counter left
+  char counterRight;           // counter right
   char patternNow;             // current pattern
   char speedLeft;              // left side speed
   char speedRight;             // right side speed
+  char directionLeft;          // left side direction 1 or -1
+  char directionRight;         // right side direction 1 or -1
   char currentState;           // current received from other device
   char shiftForward;           // shift forward ballance
   char directionCorrection;    // direction correction
@@ -184,10 +187,14 @@ allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 
 masterData m_mainData {
   25,                 //char robotVersion;           // software version
   true,               //bool masterDevice;           // master device flag
-  0,                  //char mainCounter;            // main counter
+  0,                  //char theCounter;             // main counter
+  0,                  //char counterLeft;            // counter left
+  0,                  //char counterRight;           // counter right
   P_STANDGO,          //char patternNow;             // current pattern
   0,                  //char speedLeft;              // left side speed
   0,                  //char speedRight;             // right side speed
+  1,                  //char directionLeft;          // left side direction 1 or -1
+  1,                  //char directionRight;         // right side direction 1 or -1
   C_NORMAL,           //char currentState;           // current received from other device
   0,                  //char shiftForward;           // shift forward ballance
   0,                  //char directionCorrection;    // direction correction
@@ -304,26 +311,29 @@ void _doCycle(void) {
   updateLegsServoCount();
   // === motors set ===
   // do communication
-  if (m_mainData.mainCounter == 0) {
+  if (m_mainData.theCounter == 0) {
     // send once at the beginning of the pattern
     sendSerial();
   }
   doSleepHalfTime();
   // try to receive in every count
-  receiveSerial();
+  if (receiveSerial()) {
+    setPatternOfTask(m_mainData.patternNow);
+    setHalfCounter(getWalkingModeInTask());
+  }
   doSleepHalfTime();
   // runs only after delay
   // update motor pattern point
-  m_mainData.mainCounter = updateCounter(getWalkingModeInTask(), m_mainData.masterDevice);
+  updateCounter(getWalkingModeInTask());
   // === sets m_legsValue.xx.count
   // === sets m_legsValue.xx.state
   // update current readings
-  updateCurrentCount(m_mainData.mainCounter);
+  updateCurrentCount(m_mainData.theCounter);
   // update gyro readings
-  updateGyroCount(m_mainData.mainCounter);
+  updateGyroCount(m_mainData.theCounter);
   // === sets m_gyroState
   // update sensor readings
-  updateInputsCount(m_mainData.mainCounter);
+  updateInputsCount(m_mainData.theCounter);
 }
 
 // attach components
@@ -488,14 +498,14 @@ void setup() {
   // read proximity sensors
   updateInputsCount(0);
   // bool walkingModeNow
-  m_mainData.mainCounter = updateCounter(true, m_mainData.masterDevice);
+  updateCounter(true);
   // === sets m_legsValue.xx.count
   // === sets m_legsValue.xx.state
 }
 
 // the loop function runs over and over again forever
 void loop() {
-  if (m_mainData.mainCounter == 0) {
+  if (m_mainData.theCounter == 0) {
     if (m_mainData.masterDevice) {
       // set new pattern and task
       setPatternAndTask(getCurrentState(), getGyroState());

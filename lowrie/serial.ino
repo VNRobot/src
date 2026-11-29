@@ -41,7 +41,7 @@ void sendSerial() {
 }
 
 // receive data
-int receiveSerial() {
+bool receiveSerial() {
   if (serialAttached) {
     int counter = Serial.available();
     if (m_mainData.masterDevice) {
@@ -60,12 +60,10 @@ int receiveSerial() {
           m_mainData.shiftForward = Serial.read();
           m_mainData.directionCorrection = Serial.read();
           // set counter
-          setPatternOfTask(m_mainData.patternNow);
-          setHalfCounter(getWalkingModeInTask());
+          return true;
         }
       }
     }
-    return Serial.available();
   }
-  return 0;
+  return false;
 }
