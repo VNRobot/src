@@ -7,8 +7,6 @@ Robot walking path
 
 // maximal speed
 #define PATH_MAX_SPEED                4
-// step size mm
-#define PATH_STEP_SIZE                70
 
 // direction state
 enum diState {
@@ -27,15 +25,17 @@ typedef struct pathParameters {
   short sizeDevider;
   bool stepTurningEnabled;
   bool stepsDistanceCountEnabled;
+  bool syncMode;
 } pathParameters;
 
 // robot state
 pathParameters pathParams = {
   PATH_MAX_SPEED,         // short maximalSpeed;
-  PATH_STEP_SIZE,         // short maximalStep;
+  WALK_SHIFT_MAX,         // short maximalStep;
   2,                      // short sizeDevider;
   false,                  // bool stepTurningEnabled;
-  false                   // bool stepsDistanceCountEnabled
+  false,                  // bool stepsDistanceCountEnabled
+  false                   // bool syncMode;
 };
 
 // speed relative value from 0 to 2
@@ -159,24 +159,38 @@ void updatePath(short direction) {
     }
     // set direction
     if (m_mainData.speedLeft < 0) {
-      m_mainData.directionLeft = - 1;
+      m_legsValue.fl.direction = -1;
+      m_legsValue.rl.direction = -1;
+    } else if (m_mainData.speedLeft > 0) {
+      m_legsValue.fl.direction = 1;
+      m_legsValue.rl.direction = 1;
     } else {
-      m_mainData.directionLeft = 1;
+      m_legsValue.fl.direction = 1;
+      m_legsValue.rl.direction = -1;
     }
     if (m_mainData.speedRight < 0) {
-      m_mainData.directionRight = - 1;
+      m_legsValue.fr.direction = -1;
+      m_legsValue.rr.direction = -1;
+    } else if (m_mainData.speedRight > 0) {
+      m_legsValue.fr.direction = 1;
+      m_legsValue.rr.direction = 1;
     } else {
-      m_mainData.directionRight = 1;
+      m_legsValue.fr.direction = 1;
+      m_legsValue.rr.direction = -1;
     }
     // target shift
-    short targetL = - (pathParams.maximalStep * m_mainData.speedLeft) / pathParams.maximalSpeed;
-    short targetR = - (pathParams.maximalStep * m_mainData.speedRight) / pathParams.maximalSpeed;
-    m_legsValue.fl.shifTarget = targetL;
-    m_legsValue.fr.shifTarget = targetR;
-    m_legsValue.rl.shifTarget = targetL;
-    m_legsValue.rr.shifTarget = targetR;
-    m_legsValue.el.shifTarget = targetL;
-    m_legsValue.er.shifTarget = targetR;
+
+    if (pathParams.syncMode) {
+      m_legsValue.fl.shifTarget = - (pathParams.maximalStep * m_mainData.speedLeft) / pathParams.maximalSpeed;
+      m_legsValue.fr.shifTarget = - (pathParams.maximalStep * m_mainData.speedRight) / pathParams.maximalSpeed;
+      m_legsValue.rl.shifTarget = - (pathParams.maximalStep * m_mainData.speedLeft) / pathParams.maximalSpeed;
+      m_legsValue.rr.shifTarget = - (pathParams.maximalStep * m_mainData.speedRight) / pathParams.maximalSpeed;
+    } else {
+      m_legsValue.fl.shifTarget =  - m_legsValue.fl.direction * pathParams.maximalStep;
+      m_legsValue.fr.shifTarget =  - m_legsValue.fr.direction * pathParams.maximalStep;
+      m_legsValue.rl.shifTarget =  - m_legsValue.rl.direction * pathParams.maximalStep;
+      m_legsValue.rr.shifTarget =  - m_legsValue.rr.direction * pathParams.maximalStep;
+    }
     // calculated distance to target
     if (pathParams.stepsDistanceCountEnabled) {
       // step size
@@ -344,10 +358,27 @@ void setSideSpeed(char speedLeft, char speedRight) {
 }
 
 // set mode sync or async
-void setSyncModePath(bool syncMode) {
-  if (syncMode) {
-    pathParams.maximalSpeed = PATH_MAX_SPEED;
-  } else {
-    pathParams.maximalSpeed = PATH_MAX_SPEED / 2;
+void setSyncModePath(char syncMode) {
+  switch (syncMode) {
+    case ROBOT_NORM:
+    {
+      pathParams.maximalSpeed = PATH_MAX_SPEED;
+      pathParams.syncMode = true;
+    }
+    break;
+    case ROBOT_INO:
+    {
+      pathParams.maximalSpeed = PATH_MAX_SPEED / 2;
+      pathParams.syncMode = true;
+    }
+    break;
+    case ROBOT_CRAWL:
+    {
+      pathParams.maximalSpeed = PATH_MAX_SPEED / 4;
+      pathParams.syncMode = false;
+    }
+    break;
+    default:
+    break;
   }
 }

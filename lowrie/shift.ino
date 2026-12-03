@@ -6,20 +6,18 @@ Robot legs shift forward motion patterns
 */
 
 // shift forward mm
-#define SHIFT_FORWARD                 16
+#define SHIFT_FORWARD                 0
 // walking compensation parameters
 #define STATIC_BALLANCE_MAX           20
 // static ballance multiplier
 #define STATIC_BALLANCE_MULIPLIER     4
 // lifted leg speed
 #define LIFTED_SPEED_MAX              16
-// maximal shift
-#define WALK_SHIFT_MAX                70
 
 // pattern state structure
 typedef struct shiftParam {
   short shiftForward;
-  short quickShiftMultiplier;
+  short shiftMultiplier;
   bool walkEnabled;
   bool ballanceEnabled;
 } shiftParam;
@@ -27,7 +25,7 @@ typedef struct shiftParam {
 // robot parameters
 shiftParam shParam = {
   SHIFT_FORWARD,            // short shiftForward;
-  5,                        // short quickShiftMultiplier;
+  1,                        // short shiftMultiplier;
   false,                    // bool walkEnabled;
   false                     // bool ballanceEnabled;
 };
@@ -70,7 +68,7 @@ short _getLegShiftForward(leg legData, short sideSpeed) {
     case LEG_AFTER_LOWERING:
     {
       // linear  walking shift
-      legData.shifBuffer += sideSpeed;
+      legData.shifBuffer += sideSpeed * shParam.shiftMultiplier;
       if (legData.shifBuffer > WALK_SHIFT_MAX) {
         legData.shifBuffer = WALK_SHIFT_MAX;
       } else if (legData.shifBuffer < - WALK_SHIFT_MAX) {
@@ -81,18 +79,12 @@ short _getLegShiftForward(leg legData, short sideSpeed) {
     case LEG_LIFTED:
     {
       // quick forward
-      //if (legData.count < mainTiming.halfCycle) {
-      //  legData.shifBuffer = -legData.count * shParam.quickShiftMultiplier * sideSpeed;
-      //} else {
-      //  legData.shifBuffer = (mainTiming.fullCycle - legData.count) * shParam.quickShiftMultiplier * sideSpeed;
-      //}
       legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, LIFTED_SPEED_MAX);
     }
     break;
     case LEG_LOWERING:
     {
       // start point
-      //legData.shifBuffer = (legData.count - mainTiming.halfCycle) * sideSpeed;
       legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, LIFTED_SPEED_MAX);
     }
     break;
@@ -104,9 +96,8 @@ short _getLegShiftForward(leg legData, short sideSpeed) {
 
 
 // attach shift
-void attachShift(short quickShiftMultiplier, bool walk, bool ballance) {
+void attachShift(bool walk, bool ballance) {
   shiftAttached = true;
-  shParam.quickShiftMultiplier = quickShiftMultiplier;
   shParam.walkEnabled = walk;
   shParam.ballanceEnabled = ballance;
 }
@@ -168,7 +159,25 @@ void setShiftForward(short shiftForwrd) {
   shParam.shiftForward = SHIFT_FORWARD + shiftForwrd;
 }
 
-// quick shift
-void setQuickShift(short quickShiftMultiplier) {
-  shParam.quickShiftMultiplier = quickShiftMultiplier;
+// set mode sync or async
+void setSyncModeShift(char syncMode) {
+  switch (syncMode) {
+    case ROBOT_NORM:
+    {
+      shParam.shiftMultiplier = 1;
+    }
+    break;
+    case ROBOT_INO:
+    {
+      shParam.shiftMultiplier = 1;
+    }
+    break;
+    case ROBOT_CRAWL:
+    {
+      shParam.shiftMultiplier = 2;
+    }
+    break;
+    default:
+    break;
+  }
 }

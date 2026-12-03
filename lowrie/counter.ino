@@ -8,10 +8,11 @@ Robot legs phase counters
 // main half time delay in ms. bigger the number slower the robot
 #define MAIN_TIME_DELAY               12
 // main counter
-#define MAIN_FAST_COUNTER_END         44
-#define MAIN_SLOW_COUNTER_END         78
+#define MAIN_NORM_COUNTER_END         44
+#define MAIN_INO_COUNTER_END          78
+#define MAIN_CRAWL_COUNTER_END        128
 // leg lift time point
-#define LIFT_TIME_POINT               5
+#define LIFT_TIME_POINT               14
 
 // structure for timing
 typedef struct timing {
@@ -19,16 +20,14 @@ typedef struct timing {
   short halfCycle;
   short liftPoint;
   short rearShift;
-  short rearShiftNow;
 } timing;
 
 // main timing 44 22
 timing mainTiming = {
-  MAIN_SLOW_COUNTER_END,              // short fullCycle;
-  MAIN_SLOW_COUNTER_END / 2,          // short halfCycle;
-  LIFT_TIME_POINT,                    // short liftPoint;
-  MAIN_SLOW_COUNTER_END / 4,          // short rearShift;
-  MAIN_SLOW_COUNTER_END / 4           // short rearShiftNow;
+  MAIN_CRAWL_COUNTER_END,              // short fullCycle;
+  MAIN_CRAWL_COUNTER_END / 4,          // short halfCycle;
+  LIFT_TIME_POINT,                     // short liftPoint;
+  MAIN_CRAWL_COUNTER_END / 2           // short rearShift;
 };
 
 /*
@@ -87,50 +86,37 @@ void initCounter(void) {
 // update servo motors values
 void updateCounter(bool walkingModeNow) {
   // set left and right counter
-  m_mainData.counterLeft = m_mainData.theCounter;
-  m_mainData.counterRight = m_mainData.theCounter;
   // update main counter
-  m_mainData.theCounter ++;
-  if ( m_mainData.theCounter >= mainTiming.fullCycle) {
-    m_mainData.theCounter = 0;
-  }
-  // update left and right counters
-  m_mainData.counterLeft ++;
-  if ( m_mainData.counterLeft >= mainTiming.fullCycle) {
-    m_mainData.counterLeft = 0;
-  }
-  // update left and right counters
-  m_mainData.counterRight ++;
-  if ( m_mainData.counterRight >= mainTiming.fullCycle) {
-    m_mainData.counterRight = 0;
+  m_legsValue.fl.count ++;
+  if ( m_legsValue.fl.count >= mainTiming.fullCycle) {
+    m_legsValue.fl.count = 0;
   }
   // set legs counters
-  m_legsValue.fl.count = m_mainData.counterLeft;
-  m_legsValue.fr.count = m_mainData.counterRight + mainTiming.halfCycle;
+  m_legsValue.fr.count = m_legsValue.fl.count + mainTiming.halfCycle;
   if (m_legsValue.fr.count >= mainTiming.fullCycle) {
     m_legsValue.fr.count -= mainTiming.fullCycle;
   }
-  // rear time shift
-  if (mainTiming.rearShiftNow > mainTiming.rearShift) {
-    mainTiming.rearShiftNow --;
-  } else if (mainTiming.rearShiftNow < mainTiming.rearShift) {
-    mainTiming.rearShiftNow ++;
-  }
-  m_legsValue.rr.count = m_legsValue.fr.count + mainTiming.rearShiftNow;
+  m_legsValue.rr.count = m_legsValue.fr.count + mainTiming.rearShift;
   if (m_legsValue.rr.count >= mainTiming.fullCycle) {
     m_legsValue.rr.count -= mainTiming.fullCycle;
   }
-  m_legsValue.rl.count = m_legsValue.fl.count + mainTiming.rearShiftNow;
+  m_legsValue.rl.count = m_legsValue.fl.count + mainTiming.rearShift;
   if (m_legsValue.rl.count >= mainTiming.fullCycle) {
     m_legsValue.rl.count -= mainTiming.fullCycle;
   }
   // set legs state using count value
   _setlegsState(walkingModeNow);
+  // update the counter
+  if ((m_legsValue.fl.count == 0) || (m_legsValue.fr.count == 0) || (m_legsValue.rl.count == 0) || (m_legsValue.rr.count == 0)) {
+    m_mainData.theCounter = 0;
+  } else {
+    m_mainData.theCounter ++;
+  }
 }
 
 // sync from master
 void setHalfCounter (bool walkingModeNow) {
-  m_mainData.theCounter = mainTiming.halfCycle - 1;
+  m_legsValue.fl.count = mainTiming.fullCycle / 2 - 1;
 }
 
 // delay
@@ -138,20 +124,34 @@ void doSleepHalfTime(void) {
   delay(MAIN_TIME_DELAY);
 }
 
-// get leg lifted speed
-short getQuickShiftMuliplierCounter(void) {
-  return (mainTiming.halfCycle - mainTiming.liftPoint) / mainTiming.liftPoint;
-}
-
 // set mode sync or async
-void setSyncModeCounter(bool syncMode) {
-  if (syncMode) {
-    mainTiming.fullCycle = MAIN_FAST_COUNTER_END;
-    mainTiming.halfCycle = MAIN_FAST_COUNTER_END / 2;
-    mainTiming.rearShift = MAIN_FAST_COUNTER_END / 2;
-  } else {
-    mainTiming.fullCycle = MAIN_SLOW_COUNTER_END;
-    mainTiming.halfCycle = MAIN_SLOW_COUNTER_END / 2;
-    mainTiming.rearShift = MAIN_SLOW_COUNTER_END / 4;
+void setSyncModeCounter(char syncMode) {
+  switch (syncMode) {
+    case ROBOT_NORM:
+    {
+      mainTiming.fullCycle = MAIN_NORM_COUNTER_END;
+      mainTiming.halfCycle = MAIN_NORM_COUNTER_END / 2;
+      mainTiming.rearShift = MAIN_NORM_COUNTER_END / 2;
+      mainTiming.liftPoint = 5;
+    }
+    break;
+    case ROBOT_INO:
+    {
+      mainTiming.fullCycle = MAIN_INO_COUNTER_END;
+      mainTiming.halfCycle = MAIN_INO_COUNTER_END / 2;
+      mainTiming.rearShift = MAIN_INO_COUNTER_END / 4;
+      mainTiming.liftPoint = 5;
+    }
+    break;
+    case ROBOT_CRAWL:
+    {
+      mainTiming.fullCycle = MAIN_CRAWL_COUNTER_END;
+      mainTiming.halfCycle = MAIN_CRAWL_COUNTER_END / 4;
+      mainTiming.rearShift = MAIN_CRAWL_COUNTER_END / 2;
+      mainTiming.liftPoint = 8;
+    }
+    break;
+    default:
+    break;
   }
 }
