@@ -5,14 +5,30 @@ Arduino nano
 Robot legs phase counters
 */
 
+// main half time delay in ms. bigger the number slower the robot
+#define MAIN_TIME_DELAY               12
+// main counter
+#define MAIN_NORM_COUNTER_END         44
+#define MAIN_INO_COUNTER_END          78
+#define MAIN_CRAWL_COUNTER_END        128
+// leg lift time point
+#define LIFT_TIME_POINT               14
+
 // structure for timing
 typedef struct timing {
   short fullCycle;
   short halfCycle;
+  short liftPoint;
+  short rearShift;
 } timing;
 
 // main timing 44 22
-timing mainTiming = {44, 22};
+timing mainTiming = {
+  MAIN_CRAWL_COUNTER_END,              // short fullCycle;
+  MAIN_CRAWL_COUNTER_END / 4,          // short halfCycle;
+  LIFT_TIME_POINT,                     // short liftPoint;
+  MAIN_CRAWL_COUNTER_END / 2           // short rearShift;
+};
 
 /*
 uses
@@ -20,34 +36,36 @@ m_legsValue
 */
 
 // get leg state
-char _getLegState(char counter, char liftPoint) {
-  char state = LEG_LINEAR;
-  if (counter < liftPoint) {
-    // start of cycle
-    state = LEG_LIFTED_AFTER;
-  } else if (counter > mainTiming.fullCycle - liftPoint) {
-    // end of cycle
-    state = LEG_LIFTED_BEFORE;
-  } else if (counter == liftPoint) {
-    state = LEG_LOWERING;
-  } else if (counter == mainTiming.fullCycle - liftPoint) {
-    state = LEG_LIFTING;
-  } else if (counter == liftPoint + 1) {
-    state = LEG_AFTER_LOWERING;
-  } else if (counter == mainTiming.fullCycle - liftPoint - 1) {
-    state = LEG_BEFORE_LIFTING;
+char _getLegState(leg legData) {
+  if (legData.count == mainTiming.fullCycle - mainTiming.liftPoint - 1) {
+    return LEG_BEFORE_LIFTING;
   }
-  return state;
+  if (legData.count == mainTiming.liftPoint) {
+    return LEG_LOWERING;
+  }
+  if (legData.state == LEG_BEFORE_LIFTING) {
+    return LEG_LIFTING;
+  }
+  if (legData.state == LEG_LIFTING) {
+    return LEG_LIFTED;
+  }
+  if (legData.state == LEG_LOWERING) {
+    return LEG_AFTER_LOWERING;
+  }
+  if (legData.state == LEG_AFTER_LOWERING) {
+    return LEG_LINEAR;
+  }
+  return legData.state;
 }
 
 // set legs state
 void _setlegsState(bool walkingModeNow) {
   if (walkingModeNow) {
     // set legs in walking state
-    m_legsValue.fl.state = _getLegState(m_legsValue.fl.count, m_legsValue.fl.liftPoint);
-    m_legsValue.fr.state = _getLegState(m_legsValue.fr.count, m_legsValue.fr.liftPoint);
-    m_legsValue.rl.state = _getLegState(m_legsValue.rl.count, m_legsValue.rl.liftPoint);
-    m_legsValue.rr.state = _getLegState(m_legsValue.rr.count, m_legsValue.rr.liftPoint);
+    m_legsValue.fl.state = _getLegState(m_legsValue.fl);
+    m_legsValue.fr.state = _getLegState(m_legsValue.fr);
+    m_legsValue.rl.state = _getLegState(m_legsValue.rl);
+    m_legsValue.rr.state = _getLegState(m_legsValue.rr);
   } else {
     // not walking always linear
     m_legsValue.fl.state = LEG_LINEAR;
@@ -57,39 +75,83 @@ void _setlegsState(bool walkingModeNow) {
   }
 }
 
+// attach main time cycle
+void attachCounter(void) {
+}
+
+// init main time cycle
+void initCounter(void) {
+}
+
 // update servo motors values
-char updateCounter(bool walkingModeNow, bool masterCounter) {
+void updateCounter(bool walkingModeNow) {
+  // set left and right counter
   // update main counter
   m_legsValue.fl.count ++;
-  if (m_legsValue.fl.count >= mainTiming.fullCycle) {
+  if ( m_legsValue.fl.count >= mainTiming.fullCycle) {
     m_legsValue.fl.count = 0;
   }
+  // set legs counters
   m_legsValue.fr.count = m_legsValue.fl.count + mainTiming.halfCycle;
   if (m_legsValue.fr.count >= mainTiming.fullCycle) {
     m_legsValue.fr.count -= mainTiming.fullCycle;
   }
-  m_legsValue.rr.count = m_legsValue.fl.count;
-  m_legsValue.rl.count = m_legsValue.fr.count;
-  // set legs state
+  m_legsValue.rr.count = m_legsValue.fr.count + mainTiming.rearShift;
+  if (m_legsValue.rr.count >= mainTiming.fullCycle) {
+    m_legsValue.rr.count -= mainTiming.fullCycle;
+  }
+  m_legsValue.rl.count = m_legsValue.fl.count + mainTiming.rearShift;
+  if (m_legsValue.rl.count >= mainTiming.fullCycle) {
+    m_legsValue.rl.count -= mainTiming.fullCycle;
+  }
+  // set legs state using count value
   _setlegsState(walkingModeNow);
-  if (masterCounter) {
-    return (char)m_legsValue.fl.count;
+  // update the counter
+  if ((m_legsValue.fl.count == 0) || (m_legsValue.fr.count == 0) || (m_legsValue.rl.count == 0) || (m_legsValue.rr.count == 0)) {
+    m_mainData.theCounter = 0;
   } else {
-    return (char)m_legsValue.fr.count;
+    m_mainData.theCounter ++;
   }
 }
 
-// init main time cycle
-void initCounter(short mainCycle) {
-  mainTiming.fullCycle = mainCycle;
-  mainTiming.halfCycle = mainTiming.fullCycle / 2;
+// sync from master
+void setHalfCounter (bool walkingModeNow) {
+  m_legsValue.fl.count = mainTiming.fullCycle / 2 - 1;
 }
 
-void setHalfCounter (bool walkingModeNow) {
-  m_legsValue.fl.count = mainTiming.halfCycle - 1;
-  m_legsValue.fr.count = mainTiming.fullCycle - 1;
-  m_legsValue.rr.count = m_legsValue.fl.count;
-  m_legsValue.rl.count = m_legsValue.fr.count;
-  // set legs state
-  _setlegsState(walkingModeNow);
+// delay
+void doSleepHalfTime(void) {
+  delay(MAIN_TIME_DELAY);
+}
+
+// set mode sync or async
+void setSyncModeCounter(char syncMode) {
+  switch (syncMode) {
+    case ROBOT_NORM:
+    {
+      mainTiming.fullCycle = MAIN_NORM_COUNTER_END;
+      mainTiming.halfCycle = MAIN_NORM_COUNTER_END / 2;
+      mainTiming.rearShift = MAIN_NORM_COUNTER_END / 2;
+      mainTiming.liftPoint = 5;
+    }
+    break;
+    case ROBOT_INO:
+    {
+      mainTiming.fullCycle = MAIN_INO_COUNTER_END;
+      mainTiming.halfCycle = MAIN_INO_COUNTER_END / 2;
+      mainTiming.rearShift = MAIN_INO_COUNTER_END / 4;
+      mainTiming.liftPoint = 5;
+    }
+    break;
+    case ROBOT_CRAWL:
+    {
+      mainTiming.fullCycle = MAIN_CRAWL_COUNTER_END;
+      mainTiming.halfCycle = MAIN_CRAWL_COUNTER_END / 4;
+      mainTiming.rearShift = MAIN_CRAWL_COUNTER_END / 2;
+      mainTiming.liftPoint = 8;
+    }
+    break;
+    default:
+    break;
+  }
 }
