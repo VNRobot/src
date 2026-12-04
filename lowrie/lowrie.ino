@@ -24,10 +24,6 @@ Main file
 
 // pin numbers for servo motors
 enum dPinsServo {
-  EL1_MOTOR = 2,
-  EL2_MOTOR = 3,
-  ER1_MOTOR = 4,
-  ER2_MOTOR = 5,
   FL1_MOTOR = 6,
   FL2_MOTOR = 7,
   FR1_MOTOR = 8,
@@ -129,8 +125,6 @@ typedef struct allLegs {
   leg fr;
   leg rl;
   leg rr;
-  leg el;
-  leg er;
 } allLegs;
 // acc and gyro data structure
 typedef struct accRoll {
@@ -160,10 +154,6 @@ typedef struct masterData {
 //---------------servo motors-------------------------------
 
 // init servo library
-Servo servo_el_1;
-Servo servo_el_2;
-Servo servo_er_1;
-Servo servo_er_2;
 Servo servo_fl_1;
 Servo servo_fl_2;
 Servo servo_fr_1;
@@ -178,8 +168,6 @@ Servo servo_rr_2;
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
 allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
                        SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
                        SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
                        SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
@@ -300,9 +288,6 @@ void _doCycle(void) {
   // calculate motor angle
   updateLegsGeometry();
   // === sets m_legsValue.xx.anglex
-  // update center motors
-  updateCenterCount();
-  // === sets m_legsValue.er.anglex
   updateLegsServoCount();
   // === motors set ===
   // do communication
@@ -339,10 +324,6 @@ void _attachComponents(bool master) {
     // short sizeDevider, bool turning, bool counting
     attachPath(MAIN_ROBOT_SIZE_DEVIDER, true, false);
   }
-  if (master) {
-    // bool cEnabled
-    //attachCenter(false);
-  }
   // bool extraEnabled
   attachCurrent(false);
   if (master) {
@@ -352,19 +333,19 @@ void _attachComponents(bool master) {
     // short legHight, short sizeDevider, bool sensorsEnabled, bool extraInputsEnabled
     attachInputs(SERVO_HIGHT_DEFAULT, MAIN_ROBOT_SIZE_DEVIDER, false, false);
   }
-  //attachSerial();
+  attachSerial();
   // short legHight, bool sideBallance
   attachLifts(SERVO_HIGHT_DEFAULT, false);
   // bool walk, bool ballance
   attachShift(true, false);
-  // bool frontE, bool rearE, bool extraE, bool extraF, bool extraR, bool extraEx
-  attachGeometry(true, true, false, false, true, false);
+  // bool frontE, bool rearE, bool extraF, bool extraR
+  attachGeometry(true, true, false, true);
   if (master) {
-    // bool frontE, bool rearE, bool extraE, bool centerE
-    attachServo(true, true, false, true);
+    // bool frontE, bool rearE
+    attachServo(true, true);
   } else {
-    // bool frontE, bool rearE, bool extraE, bool centerE
-    attachServo(true, true, false, false);
+    // bool frontE, bool rearE
+    attachServo(true, true);
   }
 }
 
@@ -382,14 +363,11 @@ void _initComponents(bool calibrationMode) {
   initInputs(calibrationMode);
   // bool calibrationMode, bool extraEnabled
   initCurrent(calibrationMode);
-  // init center servo motors
-  initCenter();
   // init legs servo motors
   initServo(calibrationMode);
   if (calibrationMode) {
     delay(1000);
     // lift legs for gyro calibration
-    setCenter(0);
     setServo(-10, -10, 20);
     delay(1000);
   }
@@ -483,7 +461,6 @@ void setup() {
   delay(20);
   updateGyroCount(0);
   delay(200);
-  setCenter(0);
   setServo(MOTOR_ANGLE, MOTOR_ANGLE, 20);
   // update current readings
   updateCurrentCount(0);
@@ -512,11 +489,9 @@ void loop() {
         m_mainData.directionCorrection = getDirectionCharGyro();
         // update path
         updatePath(getDirectionGyro());
-        setDirectionCenter(m_mainData.directionCorrection);
       } else {
         // set speed
         setSideSpeed(m_mainData.speedLeft, m_mainData.speedRight);
-        setDirectionCenter(-m_mainData.directionCorrection);
       }
       // check for robot state
       _setState(stateUpdate(getSurfaceBumpyGyro(), getSurfaceFlatGyro(), getExtraInputState()));

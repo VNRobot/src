@@ -13,16 +13,12 @@ Operates servo motors
 typedef struct servos {
   bool frontLegsEnable;
   bool rearLegsEnable;
-  bool extraLegsEnable;
-  bool centerEnable;
 } servos;
 
 // servo flags
 servos servoFlag = {
   false,    // bool frontLegsEnable;
-  false,    // bool rearLegsEnable;
-  false,    // bool extraLegsEnable;
-  false     // bool centerEnable;
+  false     // bool rearLegsEnable;
 };
 // motors attached flag
 bool servoAttached = false;
@@ -58,14 +54,6 @@ void _doPWMServo(void) {
       servo_rr_1.write(_limitMotorValue((short)(m_legsValue.rr.calibration1 + m_legsValue.rr.angle1 + m_legsValue.rr.center1)));
       servo_rr_2.write(_limitMotorValue((short)(m_legsValue.rr.calibration2 + m_legsValue.rr.angle2 + m_legsValue.rr.center2)));
     }
-    if (servoFlag.extraLegsEnable) {
-      servo_el_1.write(_limitMotorValue((short)(m_legsValue.el.calibration1 + m_legsValue.el.angle1 + m_legsValue.el.center1)));
-      servo_el_2.write(_limitMotorValue((short)(m_legsValue.el.calibration2 + m_legsValue.el.angle2 + m_legsValue.el.center2)));
-    }
-    if ((servoFlag.extraLegsEnable) || (servoFlag.centerEnable)) {
-      servo_er_1.write(_limitMotorValue((short)(m_legsValue.er.calibration1 + m_legsValue.er.angle1 + m_legsValue.er.center1)));
-      servo_er_2.write(_limitMotorValue((short)(m_legsValue.er.calibration2 + m_legsValue.er.angle2 + m_legsValue.er.center2)));
-    }
   }
 }
 
@@ -84,27 +72,15 @@ void _moveServosQuick(char mValue1, char mValue2) {
       m_legsValue.rr.angle1 = - mValue2;
       m_legsValue.rr.angle2 = mValue2;
     }
-    if (servoFlag.extraLegsEnable) {
-      m_legsValue.el.angle1 = mValue1;
-      m_legsValue.el.angle2 = - mValue1;
-      m_legsValue.er.angle1 = - mValue2;
-      m_legsValue.er.angle2 = mValue2;
-    }
   }
   _doPWMServo();
 }
 
 // attach servo motors
-void attachServo(bool frontE, bool rearE, bool extraE, bool centerE) {
+void attachServo(bool frontE, bool rearE) {
   servoFlag.frontLegsEnable = frontE;
   servoFlag.rearLegsEnable = rearE;
-  servoFlag.extraLegsEnable = extraE;
-  servoFlag.centerEnable = centerE;
   // correct center value for center motor
-  if (servoFlag.centerEnable) {
-    m_legsValue.er.center1 = 90;
-    m_legsValue.er.center2 = 90;
-  }
   if (!servoAttached) {
     // init motors one by one
     if (servoFlag.frontLegsEnable) {
@@ -135,22 +111,6 @@ void attachServo(bool frontE, bool rearE, bool extraE, bool centerE) {
       servo_rr_2.write(m_legsValue.rr.center2);
       delay(100);
     }
-    if (servoFlag.extraLegsEnable) {
-      servo_el_1.attach(EL1_MOTOR, 500, 2500);
-      servo_el_1.write(m_legsValue.el.center1);
-      delay(100);
-      servo_el_2.attach(EL2_MOTOR, 500, 2500);
-      servo_el_2.write(m_legsValue.el.center2);
-      delay(100);
-    }
-    if ((servoFlag.extraLegsEnable) || (servoFlag.centerEnable)) {
-      servo_er_1.attach(ER1_MOTOR, 500, 2500);
-      servo_er_1.write(m_legsValue.er.center1);
-      delay(100);
-      servo_er_2.attach(ER2_MOTOR, 500, 2500);
-      servo_er_2.write(m_legsValue.er.center2);
-      delay(100);
-    }
     servoAttached = true;
   }
 }
@@ -170,10 +130,6 @@ void initServo(bool calibrationMode) {
       m_legsValue.rl.calibration2 = 0;
       m_legsValue.rr.calibration1 = 0;
       m_legsValue.rr.calibration2 = 0;
-      m_legsValue.el.calibration1 = 0;
-      m_legsValue.el.calibration2 = 0;
-      m_legsValue.er.calibration1 = 0;
-      m_legsValue.er.calibration2 = 0;
       m_legsValue.fl.angle1 = 0;
       m_legsValue.fl.angle2 = 0;
       m_legsValue.fr.angle1 = 0;
@@ -182,10 +138,6 @@ void initServo(bool calibrationMode) {
       m_legsValue.rl.angle2 = 0;
       m_legsValue.rr.angle1 = 0;
       m_legsValue.rr.angle2 = 0;
-      m_legsValue.el.angle1 = 0;
-      m_legsValue.el.angle2 = 0;
-      m_legsValue.er.angle1 = 0;
-      m_legsValue.er.angle2 = 0;
       // motors one by one
       while (calibrationMode) {
         _doPWMServo();
@@ -222,30 +174,6 @@ void initServo(bool calibrationMode) {
             }
           }
           break;
-          case 5:
-          {
-            if (servoFlag.frontLegsEnable) {
-              m_legsValue.fr.calibration1 ++;
-              if (m_legsValue.fr.calibration1 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.fr.calibration1 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
-          case 6:
-          {
-            if (servoFlag.frontLegsEnable) {
-              m_legsValue.fr.calibration2 ++;
-              if (m_legsValue.fr.calibration2 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.fr.calibration2 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
           case 3:
           {
             if (servoFlag.rearLegsEnable) {
@@ -264,6 +192,30 @@ void initServo(bool calibrationMode) {
               m_legsValue.rl.calibration2 ++;
               if (m_legsValue.rl.calibration2 > SERVO_CALIBRATION_ANGLE_MAX) {
                 m_legsValue.rl.calibration2 = SERVO_CALIBRATION_ANGLE_MIN;
+              }
+            } else {
+              calibrationStage ++;
+            }
+          }
+          break;
+          case 5:
+          {
+            if (servoFlag.frontLegsEnable) {
+              m_legsValue.fr.calibration1 ++;
+              if (m_legsValue.fr.calibration1 > SERVO_CALIBRATION_ANGLE_MAX) {
+                m_legsValue.fr.calibration1 = SERVO_CALIBRATION_ANGLE_MIN;
+              }
+            } else {
+              calibrationStage ++;
+            }
+          }
+          break;
+          case 6:
+          {
+            if (servoFlag.frontLegsEnable) {
+              m_legsValue.fr.calibration2 ++;
+              if (m_legsValue.fr.calibration2 > SERVO_CALIBRATION_ANGLE_MAX) {
+                m_legsValue.fr.calibration2 = SERVO_CALIBRATION_ANGLE_MIN;
               }
             } else {
               calibrationStage ++;
@@ -296,54 +248,6 @@ void initServo(bool calibrationMode) {
           break;
           case 9:
           {
-            if (servoFlag.extraLegsEnable) {
-              m_legsValue.el.calibration1 ++;
-              if (m_legsValue.el.calibration1 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.el.calibration1 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
-          case 10:
-          {
-            if (servoFlag.extraLegsEnable) {
-              m_legsValue.el.calibration2 ++;
-              if (m_legsValue.el.calibration2 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.el.calibration2 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
-          case 11:
-          {
-            if ((servoFlag.extraLegsEnable) || (servoFlag.centerEnable)) {
-              m_legsValue.er.calibration1 ++;
-              if (m_legsValue.er.calibration1 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.er.calibration1 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
-          case 12:
-          {
-            if ((servoFlag.extraLegsEnable) || (servoFlag.centerEnable)) {
-              m_legsValue.er.calibration2 ++;
-              if (m_legsValue.er.calibration2 > SERVO_CALIBRATION_ANGLE_MAX) {
-                m_legsValue.er.calibration2 = SERVO_CALIBRATION_ANGLE_MIN;
-              }
-            } else {
-              calibrationStage ++;
-            }
-          }
-          break;
-          case 13:
-          {
             EEPROM.update(1, (unsigned char)(m_legsValue.fl.calibration1 + 128));
             EEPROM.update(2, (unsigned char)(m_legsValue.fl.calibration2 + 128));
             EEPROM.update(3, (unsigned char)(m_legsValue.fr.calibration1 + 128));
@@ -352,10 +256,6 @@ void initServo(bool calibrationMode) {
             EEPROM.update(6, (unsigned char)(m_legsValue.rl.calibration2 + 128));
             EEPROM.update(7, (unsigned char)(m_legsValue.rr.calibration1 + 128));
             EEPROM.update(8, (unsigned char)(m_legsValue.rr.calibration2 + 128));
-            EEPROM.update(9, (unsigned char)(m_legsValue.el.calibration1 + 128));
-            EEPROM.update(10, (unsigned char)(m_legsValue.el.calibration2 + 128));
-            EEPROM.update(11, (unsigned char)(m_legsValue.er.calibration1 + 128));
-            EEPROM.update(12, (unsigned char)(m_legsValue.er.calibration2 + 128));
             calibrationStage ++;
             calibrationMode = false;
           }
@@ -374,10 +274,6 @@ void initServo(bool calibrationMode) {
     m_legsValue.rl.calibration2 = (char)(EEPROM.read(6) - 128);
     m_legsValue.rr.calibration1 = (char)(EEPROM.read(7) - 128);
     m_legsValue.rr.calibration2 = (char)(EEPROM.read(8) - 128);
-    m_legsValue.el.calibration1 = (char)(EEPROM.read(9) - 128);
-    m_legsValue.el.calibration2 = (char)(EEPROM.read(10) - 128);
-    m_legsValue.er.calibration1 = (char)(EEPROM.read(11) - 128);
-    m_legsValue.er.calibration2 = (char)(EEPROM.read(12) - 128);
     _doPWMServo();
     delay(100);
   }
@@ -397,14 +293,6 @@ void detachServo(void) {
       servo_rr_1.detach();
       servo_rl_2.detach();
       servo_rr_2.detach();
-    }
-    if (servoFlag.extraLegsEnable) {
-      servo_el_1.detach();
-      servo_el_2.detach();
-    }
-    if ((servoFlag.extraLegsEnable) || (servoFlag.centerEnable)) {
-      servo_er_1.detach();
-      servo_er_2.detach();
     }
   }
   servoAttached = false;

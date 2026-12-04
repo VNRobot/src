@@ -19,20 +19,16 @@ calculates servo motor angle
 typedef struct geometries {
   bool frontEnable;
   bool rearEnable;
-  bool extraEnable;
   bool extraFront;
   bool extraRear;
-  bool extraExtra;
 } geometries;
 
 // extra geometry
 geometries geometryParam = {
   false,    // bool frontEnable;
   false,    // bool rearEnable;
-  false,    // bool extraEnable;
   false,    // bool extraFront;
-  false,    // bool extraRear;
-  false     // bool extraExtra;
+  false     // bool extraRear;
 };
 // motors attached flag
 bool geometryAttached = false;
@@ -86,13 +82,11 @@ short _calculateMotorAngleExtra(int Hval, int Sval, char motorNum) {
 }
 
 // attach geometry
-void attachGeometry(bool frontE, bool rearE, bool extraE, bool extraF, bool extraR, bool extraEx) {
+void attachGeometry(bool frontE, bool rearE, bool extraF, bool extraR) {
   geometryParam.frontEnable = frontE;
   geometryParam.rearEnable = rearE;
-  geometryParam.extraEnable = extraE;
   geometryParam.extraFront = extraF;
   geometryParam.extraRear = extraR;
-  geometryParam.extraExtra = extraEx;
   geometryAttached = true;
 }
 
@@ -128,19 +122,6 @@ void updateLegsGeometry(void) {
           m_legsValue.rl.angle2 = - flippedL * (_calculateMotorAngle(m_legsValue.rl.hight, m_legsValue.rl.shift, 2));
           m_legsValue.rr.angle1 = - flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 1));
           m_legsValue.rr.angle2 = flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 2));
-        }
-      }
-      if (geometryParam.extraEnable) {
-        if (geometryParam.extraExtra) {
-          m_legsValue.el.angle1 = flippedL * (_calculateMotorAngleExtra(m_legsValue.el.hight, m_legsValue.el.shift, 1));
-          m_legsValue.el.angle2 = - flippedL * (_calculateMotorAngleExtra(m_legsValue.el.hight, m_legsValue.el.shift, 2));
-          m_legsValue.er.angle1 = - flippedR * (_calculateMotorAngleExtra(m_legsValue.er.hight, m_legsValue.er.shift, 1));
-          m_legsValue.er.angle2 = flippedR * (_calculateMotorAngleExtra(m_legsValue.er.hight, m_legsValue.er.shift, 2));
-        } else {
-          m_legsValue.el.angle1 = flippedL * (_calculateMotorAngle(m_legsValue.el.hight, m_legsValue.el.shift, 1));
-          m_legsValue.el.angle2 = - flippedL * (_calculateMotorAngle(m_legsValue.el.hight, m_legsValue.el.shift, 2));
-          m_legsValue.er.angle1 = - flippedR * (_calculateMotorAngle(m_legsValue.er.hight, m_legsValue.er.shift, 1));
-          m_legsValue.er.angle2 = flippedR * (_calculateMotorAngle(m_legsValue.er.hight, m_legsValue.er.shift, 2));
         }
       }
     }
