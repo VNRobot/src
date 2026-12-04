@@ -16,7 +16,11 @@ Main file
 // maximal hight
 #define SERVO_HIGHT_MAX               160
 // robot size devider
-#define MAIN_ROBOT_SIZE_DEVIDER       2
+#define MAIN_ROBOT_SIZE_DEVIDER       1
+// step size mm
+#define WALK_SHIFT_MAX                80
+// standing motor angle
+#define MOTOR_ANGLE                   40
 
 // pin numbers for servo motors
 enum dPinsServo {
@@ -110,13 +114,14 @@ typedef struct leg {
   short shifTarget;
   short shifBuffer;
   char state;
-  char count;
+  short count;
   char angle1;
   char angle2;
   char calibration1;
   char calibration2;
   char center1;
   char center2;
+  char direction;
 } leg;
 // legs motors structure
 typedef struct allLegs {
@@ -143,18 +148,13 @@ typedef struct accRoll {
 typedef struct masterData {
   char robotVersion;           // software version
   bool masterDevice;           // master device flag
-  char theCounter;             // main counter
-  char counterLeft;            // counter left
-  char counterRight;           // counter right
+  short theCounter;             // main counter
   char patternNow;             // current pattern
   char speedLeft;              // left side speed
   char speedRight;             // right side speed
-  char directionLeft;          // left side direction 1 or -1
-  char directionRight;         // right side direction 1 or -1
   char currentState;           // current received from other device
   char shiftForward;           // shift forward ballance
   char directionCorrection;    // direction correction
-  bool syncMode;               // legs sync mode
 } masterData;
 
 //---------------servo motors-------------------------------
@@ -177,28 +177,23 @@ Servo servo_rr_2;
 // gyro state
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
-allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60};
+allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
 // master data
 masterData m_mainData {
   25,                 //char robotVersion;           // software version
   true,               //bool masterDevice;           // master device flag
   0,                  //char theCounter;             // main counter
-  0,                  //char counterLeft;            // counter left
-  0,                  //char counterRight;           // counter right
   P_STANDGO,          //char patternNow;             // current pattern
   0,                  //char speedLeft;              // left side speed
   0,                  //char speedRight;             // right side speed
-  1,                  //char directionLeft;          // left side direction 1 or -1
-  1,                  //char directionRight;         // right side direction 1 or -1
   C_NORMAL,           //char currentState;           // current received from other device
   0,                  //char shiftForward;           // shift forward ballance
-  0,                  //char directionCorrection;    // direction correction
-  true                //bool syncMode;               // legs sync mode 
+  0                   //char directionCorrection;    // direction correction
 };
 //----------------------------------------------------------
 // variable for temporary use
@@ -243,7 +238,7 @@ void _doQuickAndOther(char patternNow) {
     break;
     case Q_DOSTAND:
     {
-      setServo(45, 45, 20);
+      setServo(MOTOR_ANGLE, MOTOR_ANGLE, 20);
     }
     break;
     case Q_DORECOVER:
@@ -257,7 +252,7 @@ void _doQuickAndOther(char patternNow) {
       //setServoQuick(0, 0, 500);
       setFlippedGyro(false);
       //setFlippedGeometry(1, 1);
-      setServo(45, 45, 20);
+      setServo(MOTOR_ANGLE, MOTOR_ANGLE, 20);
     }
     break;
     case Q_DOFLIP:
@@ -346,10 +341,10 @@ void _attachComponents(bool master) {
   }
   if (master) {
     // bool cEnabled
-    attachCenter(false);
+    //attachCenter(false);
   }
   // bool extraEnabled
-  attachCurrent(true);
+  attachCurrent(false);
   if (master) {
     attachGyro();
   }
@@ -357,11 +352,11 @@ void _attachComponents(bool master) {
     // short legHight, short sizeDevider, bool sensorsEnabled, bool extraInputsEnabled
     attachInputs(SERVO_HIGHT_DEFAULT, MAIN_ROBOT_SIZE_DEVIDER, false, false);
   }
-  attachSerial();
+  //attachSerial();
   // short legHight, bool sideBallance
   attachLifts(SERVO_HIGHT_DEFAULT, false);
-  // short quickShiftMultiplier, bool walk, bool ballance
-  attachShift(getQuickShiftMuliplierCounter(), true, false);
+  // bool walk, bool ballance
+  attachShift(true, false);
   // bool frontE, bool rearE, bool extraE, bool extraF, bool extraR, bool extraEx
   attachGeometry(true, true, false, false, true, false);
   if (master) {
@@ -430,32 +425,29 @@ void _setState(char newState) {
   switch (newState) {
     case ROBOT_NORM:
     {
-      m_mainData.syncMode = true;
       enableObstacleInputs(true);
       enableEdgeInputs(false);
-      setSyncModeCounter(m_mainData.syncMode);
-      setSyncModePath(m_mainData.syncMode);
-      setQuickShift(getQuickShiftMuliplierCounter());
+      setSyncModeCounter(ROBOT_NORM);
+      setSyncModePath(ROBOT_NORM);
+      setSyncModeShift(ROBOT_NORM);
     }
     break;
     case ROBOT_INO:
     {
-      m_mainData.syncMode = false;
       enableObstacleInputs(true);
       enableEdgeInputs(false);
-      setSyncModeCounter(m_mainData.syncMode);
-      setSyncModePath(m_mainData.syncMode);
-      setQuickShift(getQuickShiftMuliplierCounter());
+      setSyncModeCounter(ROBOT_NORM);
+      setSyncModePath(ROBOT_NORM);
+      setSyncModeShift(ROBOT_NORM);
     }
     break;
     case ROBOT_CRAWL:
     {
-      m_mainData.syncMode = false;
       enableObstacleInputs(true);
       enableEdgeInputs(false);
-      setSyncModeCounter(m_mainData.syncMode);
-      setSyncModePath(m_mainData.syncMode);
-      setQuickShift(getQuickShiftMuliplierCounter());
+      setSyncModeCounter(ROBOT_NORM);
+      setSyncModePath(ROBOT_NORM);
+      setSyncModeShift(ROBOT_NORM);
     }
     break;
     default:
@@ -492,7 +484,7 @@ void setup() {
   updateGyroCount(0);
   delay(200);
   setCenter(0);
-  setServo(45, 45, 20);
+  setServo(MOTOR_ANGLE, MOTOR_ANGLE, 20);
   // update current readings
   updateCurrentCount(0);
   // read proximity sensors
