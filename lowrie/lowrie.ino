@@ -300,8 +300,6 @@ void _doCycle(void) {
   // calculate motor angle
   updateLegsGeometry();
   // === sets m_legsValue.xx.anglex
-  // update center motors
-  updateCenterCount();
   // === sets m_legsValue.er.anglex
   updateLegsServoCount();
   // === motors set ===
@@ -339,10 +337,6 @@ void _attachComponents(bool master) {
     // short sizeDevider, bool turning, bool counting
     attachPath(MAIN_ROBOT_SIZE_DEVIDER, true, false);
   }
-  if (master) {
-    // bool cEnabled
-    //attachCenter(false);
-  }
   // bool extraEnabled
   attachCurrent(false);
   if (master) {
@@ -359,13 +353,8 @@ void _attachComponents(bool master) {
   attachShift(true, false);
   // bool frontE, bool rearE, bool extraE, bool extraF, bool extraR, bool extraEx
   attachGeometry(true, true, false, false, true, false);
-  if (master) {
-    // bool frontE, bool rearE, bool extraE, bool centerE
-    attachServo(true, true, false, true);
-  } else {
-    // bool frontE, bool rearE, bool extraE, bool centerE
-    attachServo(true, true, false, false);
-  }
+  // bool frontE, bool rearE, bool extraE, bool centerE
+  attachServo(true, true, false, true);
 }
 
 // init components
@@ -382,14 +371,11 @@ void _initComponents(bool calibrationMode) {
   initInputs(calibrationMode);
   // bool calibrationMode, bool extraEnabled
   initCurrent(calibrationMode);
-  // init center servo motors
-  initCenter();
   // init legs servo motors
   initServo(calibrationMode);
   if (calibrationMode) {
     delay(1000);
     // lift legs for gyro calibration
-    setCenter(0);
     setServo(-10, -10, 20);
     delay(1000);
   }
@@ -483,7 +469,6 @@ void setup() {
   delay(20);
   updateGyroCount(0);
   delay(200);
-  setCenter(0);
   setServo(MOTOR_ANGLE, MOTOR_ANGLE, 20);
   // update current readings
   updateCurrentCount(0);
@@ -512,11 +497,9 @@ void loop() {
         m_mainData.directionCorrection = getDirectionCharGyro();
         // update path
         updatePath(getDirectionGyro());
-        setDirectionCenter(m_mainData.directionCorrection);
       } else {
         // set speed
         setSideSpeed(m_mainData.speedLeft, m_mainData.speedRight);
-        setDirectionCenter(-m_mainData.directionCorrection);
       }
       // check for robot state
       _setState(stateUpdate(getSurfaceBumpyGyro(), getSurfaceFlatGyro(), getExtraInputState()));
