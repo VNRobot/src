@@ -26,10 +26,10 @@ Main file
 enum dPinsServo {
   FL1_MOTOR = 6,
   FL2_MOTOR = 7,
-  FR1_MOTOR = 8,
-  FR2_MOTOR = 9,
-  RL1_MOTOR = 10,
-  RL2_MOTOR = 11,
+  RL1_MOTOR = 8,
+  RL2_MOTOR = 9,
+  FR1_MOTOR = 10,
+  FR2_MOTOR = 11,
   RR1_MOTOR = 12,
   RR2_MOTOR = 13
 };
@@ -122,8 +122,8 @@ typedef struct leg {
 // legs motors structure
 typedef struct allLegs {
   leg fl;
-  leg fr;
   leg rl;
+  leg fr;
   leg rr;
 } allLegs;
 // acc and gyro data structure
@@ -156,10 +156,10 @@ typedef struct masterData {
 // init servo library
 Servo servo_fl_1;
 Servo servo_fl_2;
-Servo servo_fr_1;
-Servo servo_fr_2;
 Servo servo_rl_1;
 Servo servo_rl_2;
+Servo servo_fr_1;
+Servo servo_fr_2;
 Servo servo_rr_1;
 Servo servo_rr_2;
 
@@ -168,8 +168,8 @@ Servo servo_rr_2;
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
 allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
                        SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
                        SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
 // master data
 masterData m_mainData {
@@ -340,13 +340,8 @@ void _attachComponents(bool master) {
   attachShift(true, false);
   // bool frontE, bool rearE, bool extraF, bool extraR
   attachGeometry(true, true, false, true);
-  if (master) {
-    // bool frontE, bool rearE
-    attachServo(true, true);
-  } else {
-    // bool frontE, bool rearE
-    attachServo(true, true);
-  }
+  // bool frontE, bool rearE
+  attachServo(true, true);
 }
 
 // init components

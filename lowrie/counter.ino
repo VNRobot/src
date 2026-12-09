@@ -8,11 +8,11 @@ Robot legs phase counters
 // main half time delay in ms. bigger the number slower the robot
 #define MAIN_TIME_DELAY               12
 // main counter
-#define MAIN_NORM_COUNTER_END         44
+#define MAIN_NORM_COUNTER_END         64
 #define MAIN_INO_COUNTER_END          78
 #define MAIN_CRAWL_COUNTER_END        128
 // leg lift time point
-#define LIFT_TIME_POINT               14
+#define LIFT_TIME_POINT               7
 
 // structure for timing
 typedef struct timing {
@@ -107,7 +107,7 @@ void updateCounter(bool walkingModeNow) {
   // set legs state using count value
   _setlegsState(walkingModeNow);
   // update the counter
-  if ((m_legsValue.fl.count == 0) || (m_legsValue.fr.count == 0) || (m_legsValue.rl.count == 0) || (m_legsValue.rr.count == 0)) {
+  if ((m_legsValue.fl.count == 0) || (m_legsValue.rl.count == 0)) {
     m_mainData.theCounter = 0;
   } else {
     m_mainData.theCounter ++;
@@ -130,9 +130,9 @@ void setSyncModeCounter(char syncMode) {
     case ROBOT_NORM:
     {
       mainTiming.fullCycle = MAIN_NORM_COUNTER_END;
-      mainTiming.halfCycle = MAIN_NORM_COUNTER_END / 2;
+      mainTiming.halfCycle = MAIN_NORM_COUNTER_END / 2 + 8;
       mainTiming.rearShift = MAIN_NORM_COUNTER_END / 2;
-      mainTiming.liftPoint = 5;
+      mainTiming.liftPoint = 9;
     }
     break;
     case ROBOT_INO:
@@ -140,7 +140,7 @@ void setSyncModeCounter(char syncMode) {
       mainTiming.fullCycle = MAIN_INO_COUNTER_END;
       mainTiming.halfCycle = MAIN_INO_COUNTER_END / 2;
       mainTiming.rearShift = MAIN_INO_COUNTER_END / 4;
-      mainTiming.liftPoint = 5;
+      mainTiming.liftPoint = 9;
     }
     break;
     case ROBOT_CRAWL:
