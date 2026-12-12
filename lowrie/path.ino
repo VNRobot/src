@@ -170,13 +170,6 @@ void updatePath(short direction) {
     m_legsValue.rr.direction = -1;
     m_legsValue.er.direction = 0;
   }
-  // target shift
-  m_legsValue.fl.shifTarget =  - m_legsValue.fl.direction * pathParams.maximalStep;
-  m_legsValue.fr.shifTarget =  - m_legsValue.fr.direction * pathParams.maximalStep;
-  m_legsValue.rl.shifTarget =  - m_legsValue.rl.direction * pathParams.maximalStep;
-  m_legsValue.rr.shifTarget =  - m_legsValue.rr.direction * pathParams.maximalStep;
-  m_legsValue.el.shifTarget =  - m_legsValue.el.direction * pathParams.maximalStep;
-  m_legsValue.er.shifTarget =  - m_legsValue.er.direction * pathParams.maximalStep;
   // calculated distance to target
   if (pathParams.stepsDistanceCountEnabled) {
     // step size

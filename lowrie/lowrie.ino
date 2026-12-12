@@ -19,6 +19,8 @@ Main file
 #define MAIN_ROBOT_SIZE_DEVIDER       1
 // step size mm
 #define WALK_SHIFT_MAX                65
+// lift value mm
+#define LIFT_DEFAULT                  20
 
 // pin numbers for servo motors
 enum dPinsServo {

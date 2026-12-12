@@ -5,17 +5,13 @@ Arduino nano
 Robot legs hight motion patterns
 */
 
-// lift value mm
-#define LIFT_DEFAULT                20
 // walking compensation parameters
 #define LEG_LIFTING_SPEED           10
-#define LEG_LOWERING_SPEED          10
 #define SIDE_BALLANCE_MAX           10
 
 // pattern state structure
 typedef struct patternParam {
   short legHightNow;
-  short legLiftNow;
   bool sideBallanceEnabled;
   short sideBallance;
 } patternParam;
@@ -23,7 +19,6 @@ typedef struct patternParam {
 // robot parameters
 patternParam patParam = {
   SERVO_HIGHT_DEFAULT,      // short legHightNow;
-  LIFT_DEFAULT,             // short legLiftNow;
   false,                    // bool sideBallanceEnabled;
   0                         // short sideBallance;
 };
@@ -54,24 +49,7 @@ short _lowerLeg(short leH, short targetHight, short step) {
 
 // leg lifting
 short _setlegLifting(leg legData) {
-  switch (legData.state) {
-    case LEG_LIFTED:
-    case LEG_LIFTING:
-    {
-      legData.hightBuffer = _lowerLeg(legData.hightBuffer, -patParam.legLiftNow, LEG_LIFTING_SPEED);
-    }
-    break;
-    case LEG_LINEAR:
-    case LEG_LOWERING:
-    case LEG_AFTER_LOWERING:
-    {
-      legData.hightBuffer = _lowerLeg(legData.hightBuffer, 0, LEG_LOWERING_SPEED);
-    }
-    break;
-    default:
-    break;
-  }
-  return legData.hightBuffer;
+  return _lowerLeg(legData.hightBuffer, legData.hightTarget, LEG_LIFTING_SPEED);
 }
 
 // get servo motor steps for speed 3 to - 3
