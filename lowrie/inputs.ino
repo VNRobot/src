@@ -334,15 +334,6 @@ char getExtraInputState(void) {
   return extraStateNow;
 }
 
-// enable edges
-void enableEdgeInputs(bool edge) {
-  inputParams.edgeEnabled = edge;
-}
-
-// enable obstacles
-void enableObstacleInputs(bool obstacle) {
-  inputParams.obstacleEnabled = obstacle;
-}
 /*
 // print input state
 void _printInputState(void) {

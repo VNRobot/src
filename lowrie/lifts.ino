@@ -26,11 +26,6 @@ patternParam patParam = {
   false                     // bool sideBallanceEnabled;
 };
 
-// leg hight surface buffers
-short surfaceBufferFL = 0;
-short surfaceBufferFR = 0;
-short surfaceBufferRL = 0;
-short surfaceBufferRR = 0;
 // side ballance
 short sideBallance = 0;
 // leg lifting
@@ -38,6 +33,8 @@ short legLiftingFL = 0;
 short legLiftingFR = 0;
 short legLiftingRL = 0;
 short legLiftingRR = 0;
+short legLiftingEL = 0;
+short legLiftingER = 0;
 // lifts attached flag
 bool liftsAttached = false;
 
@@ -66,7 +63,7 @@ short _lowerLeg(short leH, short targetHight, short step) {
 }
 
 // leg lifting
-short _setlegLifting(short legLift, char legState) {
+short _setlegLifting(short legLift, short legState) {
   switch (legState) {
     case LEG_LIFTED:
     case LEG_LIFTING:
@@ -128,16 +125,22 @@ void setWalkLiftsCount(bool walkingModeNow) {
       legLiftingFR = _setlegLifting(legLiftingFR, m_legsValue.fr.state);
       legLiftingRL = _setlegLifting(legLiftingRL, m_legsValue.rl.state);
       legLiftingRR = _setlegLifting(legLiftingRR, m_legsValue.rr.state);
+      legLiftingEL = _setlegLifting(legLiftingEL, m_legsValue.el.state);
+      legLiftingER = _setlegLifting(legLiftingER, m_legsValue.er.state);
       // final
       m_legsValue.fl.hight = patParam.legHightNow + legLiftingFL + sideHightL;
       m_legsValue.fr.hight = patParam.legHightNow + legLiftingFR + sideHightR;
       m_legsValue.rl.hight = patParam.legHightNow + legLiftingRL + sideHightL;
       m_legsValue.rr.hight = patParam.legHightNow + legLiftingRR + sideHightR;
+      m_legsValue.el.hight = patParam.legHightNow + legLiftingEL + sideHightL;
+      m_legsValue.er.hight = patParam.legHightNow + legLiftingER + sideHightR;
     } else {
       m_legsValue.fl.hight = patParam.legHightNow;
       m_legsValue.fr.hight = patParam.legHightNow;
       m_legsValue.rl.hight = patParam.legHightNow;
       m_legsValue.rr.hight = patParam.legHightNow;
+      m_legsValue.el.hight = patParam.legHightNow;
+      m_legsValue.er.hight = patParam.legHightNow;
     }
   }
 }

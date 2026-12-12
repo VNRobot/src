@@ -32,8 +32,8 @@ float timeInterval;
 unsigned long currentTime = 0;
 unsigned long oldTime;
 // gyro state
-char stateGyroOld = GYRO_NORM;
-char stateGyro = GYRO_NORM;
+short stateGyroOld = GYRO_NORM;
+short stateGyro = GYRO_NORM;
 // roll data
 // shake parameters
 short shakeNow = 0;
@@ -53,7 +53,7 @@ short walkingDirectionAbs = 0;
 // flipped state
 bool gyroFlipped = false;
 // gyro counter
-char gyroCounter = 0;
+short gyroCounter = 0;
 // gyro attached flag
 bool gyroAttached = false;
 
@@ -114,7 +114,7 @@ float _fixAngle(float angle, float limit){
 }
 
 // status of gyro
-char _statusGyro(void) {
+short _statusGyro(void) {
   // if shaken wait
   if (shakeNow < (shakeOld * 2)) {
     // not shaken 
@@ -200,7 +200,7 @@ void initGyro(bool calibrationMode) {
 }
 
 // read gyroscope and accelerometer data
-void updateGyroCount(char counter) {
+void updateGyroCount(short counter) {
   if (gyroAttached) {
     // accelerometer
     _readWire(floatBuffer, 0x3B);
@@ -305,14 +305,14 @@ short getDirectionGyro(void) {
 }
 
 // get walking direction
-char getDirectionCharGyro(void) {
+short getDirectionCharGyro(void) {
   if (walkingDirectionAbs > 120) {
     return 120;
   }
   if (walkingDirectionAbs < -120) {
     return -120;
   }
-  return (char)walkingDirectionAbs;
+  return (short)walkingDirectionAbs;
 }
 
 // remember horizontal direction
@@ -325,7 +325,7 @@ void setDirectionGyro(short newDirection) {
 }
 
 // gyro state
-char getGyroState(void) {
+short getGyroState(void) {
   return stateGyro;
 }
 

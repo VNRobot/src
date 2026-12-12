@@ -12,7 +12,7 @@ Robot legs shift forward motion patterns
 // static ballance multiplier
 #define STATIC_BALLANCE_MULIPLIER     4
 // lifted leg speed
-#define LIFTED_SPEED_MAX              16
+#define LIFTED_SPEED_MAX              20
 
 // pattern state structure
 typedef struct shiftParam {
@@ -25,7 +25,7 @@ typedef struct shiftParam {
 // robot parameters
 shiftParam shParam = {
   SHIFT_FORWARD,            // short shiftForward;
-  1,                        // short shiftMultiplier;
+  2,                        // short shiftMultiplier;
   false,                    // bool walkEnabled;
   false                     // bool ballanceEnabled;
 };
@@ -107,7 +107,7 @@ void initShift(void) {
 }
 
 // set forward ballance
-char setBallanceShiftCount(bool master, char staticBallance) {
+short setBallanceShiftCount(bool master, short staticBallance) {
   if (shiftAttached) {
     // ballance
     if (master) {
@@ -140,16 +140,22 @@ void setWalkShiftCount(bool walkingModeNow) {
       m_legsValue.fr.shifBuffer = _getLegShiftForward(m_legsValue.fr, m_mainData.speedRight);
       m_legsValue.rl.shifBuffer = _getLegShiftForward(m_legsValue.rl, m_mainData.speedLeft);
       m_legsValue.rr.shifBuffer = _getLegShiftForward(m_legsValue.rr, m_mainData.speedRight);
+      m_legsValue.el.shifBuffer = _getLegShiftForward(m_legsValue.el, m_mainData.speedLeft);
+      m_legsValue.er.shifBuffer = _getLegShiftForward(m_legsValue.er, m_mainData.speedRight);
       // final shift
       m_legsValue.fl.shift = staticForward + m_legsValue.fl.shifBuffer + shParam.shiftForward;
       m_legsValue.fr.shift = staticForward + m_legsValue.fr.shifBuffer + shParam.shiftForward;
       m_legsValue.rl.shift = staticForward + m_legsValue.rl.shifBuffer + shParam.shiftForward;
       m_legsValue.rr.shift = staticForward + m_legsValue.rr.shifBuffer + shParam.shiftForward;
+      m_legsValue.el.shift = staticForward + m_legsValue.el.shifBuffer + shParam.shiftForward;
+      m_legsValue.er.shift = staticForward + m_legsValue.er.shifBuffer + shParam.shiftForward;
     } else {
       m_legsValue.fl.shift = 0;
       m_legsValue.fr.shift = 0;
       m_legsValue.rl.shift = 0;
       m_legsValue.rr.shift = 0;
+      m_legsValue.el.shift = 0;
+      m_legsValue.er.shift = 0;
     }
   }
 }
@@ -157,27 +163,4 @@ void setWalkShiftCount(bool walkingModeNow) {
 // set shift forward
 void setShiftForward(short shiftForwrd) {
   shParam.shiftForward = SHIFT_FORWARD + shiftForwrd;
-}
-
-// set mode sync or async
-void setSyncModeShift(char syncMode) {
-  switch (syncMode) {
-    case ROBOT_NORM:
-    {
-      shParam.shiftMultiplier = 1;
-    }
-    break;
-    case ROBOT_INO:
-    {
-      shParam.shiftMultiplier = 1;
-    }
-    break;
-    case ROBOT_CRAWL:
-    {
-      shParam.shiftMultiplier = 2;
-    }
-    break;
-    default:
-    break;
-  }
 }

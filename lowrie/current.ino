@@ -32,9 +32,9 @@ unsigned long currentSum1 = 0;
 unsigned long currentSum2 = 0;
 unsigned long currentSum3 = 0;
 // state of current and voltage
-char currentStateNow = C_NORMAL;
+short currentStateNow = C_NORMAL;
 // current counter
-char currentCounter = 1;
+short currentCounter = 1;
 // current attached flag
 bool currentAttached = false;
 
@@ -52,7 +52,7 @@ void attachCurrent(bool extraEnabled) {
 // init current inputs
 void initCurrent(bool calibrationMode) {
   if (currentAttached) {
-    char counter = 0;
+    short counter = 0;
     while (calibrationMode) {
       counter ++;
       if (counter >= 32) {
@@ -72,7 +72,7 @@ void initCurrent(bool calibrationMode) {
 }
 
 // read and remember analog current sensors readings
-void updateCurrentCount(char counter) {
+void updateCurrentCount(short counter) {
   if (currentAttached) {
     // end of previous cycle
     if (counter == 0) {
@@ -144,7 +144,7 @@ void updateCurrentCount(char counter) {
 }
 
 // current state
-char getCurrentState(void) {
+short getCurrentState(void) {
   return currentStateNow;
 }
 /*
