@@ -108,6 +108,8 @@ enum lState {
 // structure for one leg data
 typedef struct leg {
   short hight;
+  short hightTarget;
+  short hightBuffer;
   short shift;
   short shifTarget;
   short shifBuffer;
@@ -175,12 +177,12 @@ Servo servo_rr_2;
 // gyro state
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
-allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
+allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
 // master data
 masterData m_mainData {
   26,                 //char robotVersion;           // software version
@@ -301,31 +303,18 @@ void _doCycle(void) {
 
 // attach components
 void _attachComponents(void) {
-  attachCounter();
   attachTasks();
-  // short sizeDevider, bool turning, bool counting
-  attachPath(MAIN_ROBOT_SIZE_DEVIDER, true, false);
   // bool extraEnabled
   attachCurrent(true);
   attachGyro();
   // short legHight, short sizeDevider, bool sensorsEnabled, bool extraInputsEnabled
   attachInputs(SERVO_HIGHT_DEFAULT, MAIN_ROBOT_SIZE_DEVIDER, false, false);
-  // short legHight, bool sideBallance
-  attachLifts(SERVO_HIGHT_DEFAULT, false);
-  // bool walk, bool ballance
-  attachShift(true, false);
   // bool frontE, bool rearE, bool extraE
   attachServo(true, true, true);
 }
 
 // init components
 void _initComponents(bool calibrationMode) {
-  // init counter
-  initCounter();
-  // init shift 
-  initShift();
-  // init lifts
-  initLifts();
   // init sensors inputs
   initInputs(calibrationMode);
   // bool calibrationMode, bool extraEnabled
@@ -356,8 +345,6 @@ void _initComponents(bool calibrationMode) {
     // explore mode
     // init tasks
     initTasks();
-    // init path
-    initPath();
     setDistancePath(100); // cm
     updatePath(0);
     // === sets m_legsValue.xx.speed

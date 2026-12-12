@@ -30,52 +30,9 @@ timing mainTiming = {
 
 /*
 uses
+m_mainData
 m_legsValue
 */
-
-// get leg state
-short _getLegState(leg legData) {
-  if (legData.count == mainTiming.fullCycle - mainTiming.liftPoint - 1) {
-    return LEG_BEFORE_LIFTING;
-  }
-  if (legData.count == mainTiming.liftPoint) {
-    return LEG_LOWERING;
-  }
-  if (legData.state == LEG_BEFORE_LIFTING) {
-    return LEG_LIFTING;
-  }
-  if (legData.state == LEG_LIFTING) {
-    return LEG_LIFTED;
-  }
-  if (legData.state == LEG_LOWERING) {
-    return LEG_AFTER_LOWERING;
-  }
-  if (legData.state == LEG_AFTER_LOWERING) {
-    return LEG_LINEAR;
-  }
-  return legData.state;
-}
-
-// set legs state
-void _setlegsState(bool walkingModeNow) {
-  if (walkingModeNow) {
-    // set legs in walking state
-    m_legsValue.fl.state = _getLegState(m_legsValue.fl);
-    m_legsValue.fr.state = _getLegState(m_legsValue.fr);
-    m_legsValue.rl.state = _getLegState(m_legsValue.rl);
-    m_legsValue.rr.state = _getLegState(m_legsValue.rr);
-    m_legsValue.el.state = _getLegState(m_legsValue.el);
-    m_legsValue.er.state = _getLegState(m_legsValue.er);
-  } else {
-    // not walking always linear
-    m_legsValue.fl.state = LEG_LINEAR;
-    m_legsValue.fr.state = LEG_LINEAR;
-    m_legsValue.rl.state = LEG_LINEAR;
-    m_legsValue.rr.state = LEG_LINEAR;
-    m_legsValue.el.state = LEG_LINEAR;
-    m_legsValue.er.state = LEG_LINEAR;
-  }
-}
 
 // get next leg count
 short _getNextLegCount(short legCount) {
@@ -95,12 +52,29 @@ short _getOppositeLegCount(short legCount) {
   return newCount;
 }
 
-// attach main time cycle
-void attachCounter(void) {
-}
-
-// init main time cycle
-void initCounter(void) {
+// get leg state
+short _getLegState(leg legData) {
+  if (legData.count == mainTiming.fullCycle - mainTiming.liftPoint - 1) {
+    return LEG_BEFORE_LIFTING;
+  }
+  if (legData.count == mainTiming.liftPoint) {
+  //if (legData.shifBuffer == legData.shifTarget) {
+    return LEG_LOWERING;
+  }
+  if (legData.state == LEG_BEFORE_LIFTING) {
+    return LEG_LIFTING;
+  }
+  if (legData.state == LEG_LIFTING) {
+    return LEG_LIFTED;
+  }
+  if (legData.state == LEG_LOWERING) {
+  //if (legData.state == LEG_LOWERING) {
+    return LEG_AFTER_LOWERING;
+  }
+  if (legData.state == LEG_AFTER_LOWERING) {
+    return LEG_LINEAR;
+  }
+  return legData.state;
 }
 
 // update servo motors values
@@ -121,7 +95,23 @@ void updateCounter(bool walkingModeNow) {
   m_legsValue.rr.count = _getNextLegCount(m_legsValue.fr.count);
   m_legsValue.er.count = _getNextLegCount(m_legsValue.rr.count);
   // set legs state using count value
-  _setlegsState(walkingModeNow);
+  if (walkingModeNow) {
+    // set legs in walking state
+    m_legsValue.fl.state = _getLegState(m_legsValue.fl);
+    m_legsValue.fr.state = _getLegState(m_legsValue.fr);
+    m_legsValue.rl.state = _getLegState(m_legsValue.rl);
+    m_legsValue.rr.state = _getLegState(m_legsValue.rr);
+    m_legsValue.el.state = _getLegState(m_legsValue.el);
+    m_legsValue.er.state = _getLegState(m_legsValue.er);
+  } else {
+    // not walking always linear
+    m_legsValue.fl.state = LEG_LINEAR;
+    m_legsValue.fr.state = LEG_LINEAR;
+    m_legsValue.rl.state = LEG_LINEAR;
+    m_legsValue.rr.state = LEG_LINEAR;
+    m_legsValue.el.state = LEG_LINEAR;
+    m_legsValue.er.state = LEG_LINEAR;
+  }
 }
 
 // delay
