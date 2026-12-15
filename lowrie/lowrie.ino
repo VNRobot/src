@@ -116,7 +116,7 @@ typedef struct leg {
   short shifTarget;
   short shifBuffer;
   short state;
-  short count;
+  bool liftable;
   short angle1;
   short angle2;
   short calibration1;
@@ -179,12 +179,12 @@ Servo servo_rr_2;
 // gyro state
 accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // leg values for 4 legs
-allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 60, 120, 1,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, 0, 0, 0, 0, 0, 120, 60, 1};
+allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, -WALK_SHIFT_MAX, -WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, -WALK_SHIFT_MAX, -WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, WALK_SHIFT_MAX, WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120, 1,
+                       SERVO_HIGHT_LOW, 0, 0, 0, WALK_SHIFT_MAX, WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60, 1};
 // master data
 masterData m_mainData {
   26,                 //char robotVersion;           // software version
@@ -292,7 +292,6 @@ void _doCycle(void) {
   // runs only after delay
   // update motor pattern point
   updateCounter(getWalkingModeInTask());
-  // === sets m_legsValue.xx.count
   // === sets m_legsValue.xx.state
   // update current readings
   updateCurrentCount(m_mainData.theCounter);
@@ -386,7 +385,6 @@ void setup() {
   updateInputsCount(0);
   // bool walkingModeNow
   updateCounter(true);
-  // === sets m_legsValue.xx.count
   // === sets m_legsValue.xx.state
 }
 

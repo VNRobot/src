@@ -77,8 +77,6 @@ void setWalkLiftsCount(bool walkingModeNow) {
       sideHightR = patParam.sideBallance;
     }
     // leg lifting
-//short hightTarget;
-//short hightBuffer;
     m_legsValue.fl.hightBuffer = _setlegLifting(m_legsValue.fl);
     m_legsValue.fr.hightBuffer = _setlegLifting(m_legsValue.fr);
     m_legsValue.rl.hightBuffer = _setlegLifting(m_legsValue.rl);

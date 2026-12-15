@@ -56,35 +56,12 @@ short _shiftLeg(short legS, short target, short step) {
 
 // get leg shift forward
 short _getLegShiftForward(leg legData, short sideSpeed) {
-  switch (legData.state) {
-    case LEG_LINEAR:
-    case LEG_BEFORE_LIFTING:
-    case LEG_LIFTING:
-    case LEG_AFTER_LOWERING:
-    {
-      // linear  walking shift
-      legData.shifBuffer += sideSpeed;
-      if (legData.shifBuffer > WALK_SHIFT_MAX) {
-        legData.shifBuffer = WALK_SHIFT_MAX;
-      } else if (legData.shifBuffer < - WALK_SHIFT_MAX) {
-        legData.shifBuffer = - WALK_SHIFT_MAX;
-      }
-    }
-    break;
-    case LEG_LIFTED:
-    {
-      // quick forward
-      legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, LIFTED_SPEED_MAX);
-    }
-    break;
-    case LEG_LOWERING:
-    {
-      // start point
-      legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, LIFTED_SPEED_MAX);
-    }
-    break;
-    default:
-    break;
+  if (legData.state == LEG_LIFTED) {
+    // quick forward
+    legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, LIFTED_SPEED_MAX);
+  } else {
+    // walk
+    legData.shifBuffer = _shiftLeg(legData.shifBuffer, legData.shifTarget, sideSpeed);
   }
   return legData.shifBuffer;
 }

@@ -9,24 +9,12 @@ Robot legs phase counters
 #define MAIN_TIME_DELAY               18
 // main counter
 #define MAIN_NORM_COUNTER_END         24
-// leg lift time point
-#define LIFT_TIME_POINT               7
+// leg lifting delay
+#define MAIN_LIFT_DELAY               24
 
-// structure for timing
-typedef struct timing {
-  short fullCycle;
-  short thirdCycle;
-  short halfCycle;
-  short liftPoint;
-} timing;
-
-// main timing 44 22
-timing mainTiming = {
-  MAIN_NORM_COUNTER_END * 3,          // short fullCycle;
-  MAIN_NORM_COUNTER_END,              // short thirdCycle;
-  (MAIN_NORM_COUNTER_END * 3) / 2,    // short halfCycle;
-  LIFT_TIME_POINT                     // short liftPoint;
-};
+// delay between lifts
+short liftCountLeft = 0;
+short liftCountRight = 0;
 
 /*
 uses
@@ -34,28 +22,42 @@ m_mainData
 m_legsValue
 */
 
-// get next leg count
-short _getNextLegCount(short legCount) {
-  short newCount = legCount + mainTiming.thirdCycle;
-  if (newCount >= mainTiming.fullCycle) {
-    newCount -= mainTiming.fullCycle;
+// check if lftable is needed
+bool _needLiftable(void) {
+  if (m_legsValue.fl.liftable) {
+    return false;
   }
-  return newCount;
+  if (m_legsValue.fr.liftable) {
+    return false;
+  }
+  if (m_legsValue.rl.liftable) {
+    return false;
+  }
+  if (m_legsValue.rr.liftable) {
+    return false;
+  }
+  if (m_legsValue.el.liftable) {
+    return false;
+  }
+  if (m_legsValue.er.liftable) {
+    return false;
+  }
+  return true;
 }
 
-// get opposite leg count
-short _getOppositeLegCount(short legCount) {
-  short newCount = legCount + mainTiming.halfCycle;
-  if (newCount >= mainTiming.fullCycle) {
-    newCount -= mainTiming.fullCycle;
+// get leg done shifting
+bool _getLegDoneShifting(leg legData, leg leg2Data, leg leg3Data) {
+  if ((legData.state == LEG_LINEAR) && (legData.shifBuffer == legData.shifTarget)) {
+    if (((leg2Data.shifBuffer > 0) && (leg3Data.shifBuffer < 0)) || ((leg2Data.shifBuffer < 0) && (leg3Data.shifBuffer > 0))) {
+      return true;
+    }
   }
-  return newCount;
+  return false;
 }
 
 // get leg state
 short _getLegState(leg legData) {
-  if (legData.count == mainTiming.fullCycle - mainTiming.liftPoint - 1) {
-    // check if leg is liftable
+  if (legData.liftable) {
     return LEG_BEFORE_LIFTING;
   }
   if (legData.state == LEG_BEFORE_LIFTING) {
@@ -80,6 +82,8 @@ short _getLegState(leg legData) {
 short _getLegShiftTarget(leg legData) {
   if (legData.state == LEG_BEFORE_LIFTING) {
     legData.shifTarget = - legData.direction * WALK_SHIFT_MAX;
+  } else if (legData.state == LEG_LOWERING) {
+    legData.shifTarget = legData.direction * WALK_SHIFT_MAX;
   }
   return legData.shifTarget;
 }
@@ -101,17 +105,47 @@ void updateCounter(bool walkingModeNow) {
   if (m_mainData.theCounter >= MAIN_NORM_COUNTER_END) {
     m_mainData.theCounter = 0;
   }
-  // set left and right counter
-  m_legsValue.fl.count ++;
-  if ( m_legsValue.fl.count >= mainTiming.fullCycle) {
-    m_legsValue.fl.count = 0;
+  liftCountLeft ++;
+  liftCountRight ++;
+  // find liftable leg
+  m_legsValue.fl.liftable = false;
+  m_legsValue.fr.liftable = false;
+  m_legsValue.rl.liftable = false;
+  m_legsValue.rr.liftable = false;
+  m_legsValue.el.liftable = false;
+  m_legsValue.er.liftable = false;
+  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+    m_legsValue.fl.liftable = _getLegDoneShifting(m_legsValue.fl, m_legsValue.rl, m_legsValue.el);
   }
-  m_legsValue.rl.count = _getNextLegCount(m_legsValue.fl.count);
-  m_legsValue.el.count = _getNextLegCount(m_legsValue.rl.count);
-  m_legsValue.fr.count = _getOppositeLegCount(m_legsValue.fl.count);
-  m_legsValue.rr.count = _getNextLegCount(m_legsValue.fr.count);
-  m_legsValue.er.count = _getNextLegCount(m_legsValue.rr.count);
-  // set legs state using count value
+  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+    m_legsValue.fr.liftable = _getLegDoneShifting(m_legsValue.fr, m_legsValue.rr, m_legsValue.er);
+  }
+  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+    m_legsValue.rl.liftable = _getLegDoneShifting(m_legsValue.rl, m_legsValue.el, m_legsValue.fl);
+  }
+  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+    m_legsValue.rr.liftable = _getLegDoneShifting(m_legsValue.rr, m_legsValue.er, m_legsValue.fr);
+  }
+  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+    m_legsValue.el.liftable = _getLegDoneShifting(m_legsValue.el, m_legsValue.fl, m_legsValue.rl);
+  }
+  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+    m_legsValue.er.liftable = _getLegDoneShifting(m_legsValue.er, m_legsValue.fr, m_legsValue.rr);
+  }
+  // found liftable left
+  if (m_legsValue.fl.liftable || m_legsValue.rl.liftable || m_legsValue.el.liftable) {
+    liftCountLeft = 0;
+    liftCountRight = MAIN_LIFT_DELAY / 2;
+  }
+  // found liftable right
+  if (m_legsValue.fr.liftable || m_legsValue.rr.liftable || m_legsValue.er.liftable) {
+    liftCountRight = 0;
+    liftCountLeft = MAIN_LIFT_DELAY / 2;
+  }
+
+
+
+  // set legs state
   if (walkingModeNow) {
     // set legs in walking state
     m_legsValue.fl.state = _getLegState(m_legsValue.fl);
