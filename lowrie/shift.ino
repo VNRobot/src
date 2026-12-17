@@ -107,12 +107,12 @@ void setWalkShiftCount(bool walkingModeNow) {
     m_legsValue.el.shift = shParam.staticForward + m_legsValue.el.shifBuffer + shParam.shiftForward;
     m_legsValue.er.shift = shParam.staticForward + m_legsValue.er.shifBuffer + shParam.shiftForward;
   } else {
-    m_legsValue.fl.shift = 0;
-    m_legsValue.fr.shift = 0;
+    m_legsValue.fl.shift = -WALK_SHIFT_MAX;
+    m_legsValue.fr.shift = -WALK_SHIFT_MAX;
     m_legsValue.rl.shift = 0;
     m_legsValue.rr.shift = 0;
-    m_legsValue.el.shift = 0;
-    m_legsValue.er.shift = 0;
+    m_legsValue.el.shift = WALK_SHIFT_MAX;
+    m_legsValue.er.shift = WALK_SHIFT_MAX;
   }
 }
 

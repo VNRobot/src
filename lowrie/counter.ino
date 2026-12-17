@@ -82,7 +82,7 @@ short _getLegState(leg legData) {
 short _getLegShiftTarget(leg legData) {
   if (legData.state == LEG_BEFORE_LIFTING) {
     legData.shifTarget = - legData.direction * WALK_SHIFT_MAX;
-  } else if (legData.state == LEG_LOWERING) {
+  } else if ((legData.state == LEG_LOWERING) || (legData.state == LEG_AFTER_LOWERING) || (legData.state == LEG_LINEAR)) {
     legData.shifTarget = legData.direction * WALK_SHIFT_MAX;
   }
   return legData.shifTarget;
