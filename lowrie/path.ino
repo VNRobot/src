@@ -5,9 +5,6 @@ Arduino nano
 Robot walking path
 */
 
-// maximal speed
-#define PATH_MAX_SPEED                2
-
 // direction state
 enum diState {
   DI_FORWARD_OK = 10,
@@ -146,23 +143,15 @@ void updatePath(short direction) {
   // set direction
   if (m_mainData.speedLeft < 0) {
     m_mainData.speedLeft = - m_mainData.speedLeft;
-    m_legsValue.fl.direction = -1;
-    m_legsValue.rl.direction = -1;
-    m_legsValue.el.direction = -1;
+    m_mainData.directionLeft = -1;
   } else {
-    m_legsValue.fl.direction = 1;
-    m_legsValue.rl.direction = 1;
-    m_legsValue.el.direction = 1;
+    m_mainData.directionLeft = 1;
   }
   if (m_mainData.speedRight < 0) {
     m_mainData.speedRight = - m_mainData.speedRight;
-    m_legsValue.fr.direction = -1;
-    m_legsValue.rr.direction = -1;
-    m_legsValue.er.direction = -1;
+    m_mainData.directionRight = -1;
   } else {
-    m_legsValue.fr.direction = 1;
-    m_legsValue.rr.direction = 1;
-    m_legsValue.er.direction = 1;
+    m_mainData.directionRight = 1;
   }
   // calculated distance to target
   if (pathParams.stepsDistanceCountEnabled) {

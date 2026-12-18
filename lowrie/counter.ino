@@ -12,10 +12,6 @@ Robot legs phase counters
 // leg lifting delay
 #define MAIN_LIFT_DELAY               24
 
-// delay between lifts
-short liftCountLeft = 0;
-short liftCountRight = 0;
-
 /*
 uses
 m_mainData
@@ -79,11 +75,11 @@ short _getLegState(leg legData) {
 }
 
 // get leg shift target
-short _getLegShiftTarget(leg legData) {
+short _getLegShiftTarget(leg legData, short direction) {
   if (legData.state == LEG_BEFORE_LIFTING) {
-    legData.shifTarget = - legData.direction * WALK_SHIFT_MAX;
+    legData.shifTarget = - direction * WALK_SHIFT_MAX;
   } else if ((legData.state == LEG_LOWERING) || (legData.state == LEG_AFTER_LOWERING) || (legData.state == LEG_LINEAR)) {
-    legData.shifTarget = legData.direction * WALK_SHIFT_MAX;
+    legData.shifTarget = direction * WALK_SHIFT_MAX;
   }
   return legData.shifTarget;
 }
@@ -105,8 +101,8 @@ void updateCounter(bool walkingModeNow) {
   if (m_mainData.theCounter >= MAIN_NORM_COUNTER_END) {
     m_mainData.theCounter = 0;
   }
-  liftCountLeft ++;
-  liftCountRight ++;
+  m_mainData.counterLeft += m_mainData.speedLeft;
+  m_mainData.counterRight += m_mainData.speedRight;
   // find liftable leg
   m_legsValue.fl.liftable = false;
   m_legsValue.fr.liftable = false;
@@ -114,37 +110,34 @@ void updateCounter(bool walkingModeNow) {
   m_legsValue.rr.liftable = false;
   m_legsValue.el.liftable = false;
   m_legsValue.er.liftable = false;
-  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterLeft > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.fl.liftable = _getLegDoneShifting(m_legsValue.fl, m_legsValue.rl, m_legsValue.el);
   }
-  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterRight > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.fr.liftable = _getLegDoneShifting(m_legsValue.fr, m_legsValue.rr, m_legsValue.er);
   }
-  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterLeft > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.rl.liftable = _getLegDoneShifting(m_legsValue.rl, m_legsValue.el, m_legsValue.fl);
   }
-  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterRight > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.rr.liftable = _getLegDoneShifting(m_legsValue.rr, m_legsValue.er, m_legsValue.fr);
   }
-  if ((_needLiftable()) && (liftCountLeft > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterLeft > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.el.liftable = _getLegDoneShifting(m_legsValue.el, m_legsValue.fl, m_legsValue.rl);
   }
-  if ((_needLiftable()) && (liftCountRight > MAIN_LIFT_DELAY)) {
+  if ((_needLiftable()) && (m_mainData.counterRight > MAIN_LIFT_DELAY * PATH_MAX_SPEED)) {
     m_legsValue.er.liftable = _getLegDoneShifting(m_legsValue.er, m_legsValue.fr, m_legsValue.rr);
   }
   // found liftable left
   if (m_legsValue.fl.liftable || m_legsValue.rl.liftable || m_legsValue.el.liftable) {
-    liftCountLeft = 0;
-    liftCountRight = MAIN_LIFT_DELAY / 2;
+    m_mainData.counterLeft = 0;
+    m_mainData.counterRight = (MAIN_LIFT_DELAY * PATH_MAX_SPEED) / 2;
   }
   // found liftable right
   if (m_legsValue.fr.liftable || m_legsValue.rr.liftable || m_legsValue.er.liftable) {
-    liftCountRight = 0;
-    liftCountLeft = MAIN_LIFT_DELAY / 2;
+    m_mainData.counterRight = 0;
+    m_mainData.counterLeft = (MAIN_LIFT_DELAY * PATH_MAX_SPEED) / 2;
   }
-
-
-
   // set legs state
   if (walkingModeNow) {
     // set legs in walking state
@@ -164,12 +157,12 @@ void updateCounter(bool walkingModeNow) {
     m_legsValue.er.state = LEG_LINEAR;
   }
   // set legs shift target
-  m_legsValue.fl.shifTarget = _getLegShiftTarget(m_legsValue.fl);
-  m_legsValue.fr.shifTarget = _getLegShiftTarget(m_legsValue.fr);
-  m_legsValue.rl.shifTarget = _getLegShiftTarget(m_legsValue.rl);
-  m_legsValue.rr.shifTarget = _getLegShiftTarget(m_legsValue.rr);
-  m_legsValue.el.shifTarget = _getLegShiftTarget(m_legsValue.el);
-  m_legsValue.er.shifTarget = _getLegShiftTarget(m_legsValue.er);
+  m_legsValue.fl.shifTarget = _getLegShiftTarget(m_legsValue.fl, m_mainData.directionLeft);
+  m_legsValue.fr.shifTarget = _getLegShiftTarget(m_legsValue.fr, m_mainData.directionRight);
+  m_legsValue.rl.shifTarget = _getLegShiftTarget(m_legsValue.rl, m_mainData.directionLeft);
+  m_legsValue.rr.shifTarget = _getLegShiftTarget(m_legsValue.rr, m_mainData.directionRight);
+  m_legsValue.el.shifTarget = _getLegShiftTarget(m_legsValue.el, m_mainData.directionLeft);
+  m_legsValue.er.shifTarget = _getLegShiftTarget(m_legsValue.er, m_mainData.directionRight);
   // set legs lift target
   m_legsValue.fl.hightTarget = _getLegLiftTarget(m_legsValue.fl);
   m_legsValue.fr.hightTarget = _getLegLiftTarget(m_legsValue.fr);
