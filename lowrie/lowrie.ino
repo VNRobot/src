@@ -18,7 +18,7 @@ Main file
 // robot size devider
 #define MAIN_ROBOT_SIZE_DEVIDER       1
 // step size mm
-#define WALK_SHIFT_MAX                65
+#define WALK_SHIFT_MAX                66
 // lift value mm
 #define LIFT_DEFAULT                  20
 // maximal speed
@@ -162,6 +162,8 @@ typedef struct masterData {
   short currentState;           // current received from other device
   short shiftForward;           // shift forward ballance
   short directionCorrection;    // direction correction
+  bool skipLeft;                // skip left
+  bool skipRight;               // skip right
 } masterData;
 
 //---------------servo motors-------------------------------
@@ -192,19 +194,21 @@ allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, -WALK_SHIFT_MAX, -WALK_SHIFT_MA
                        SERVO_HIGHT_LOW, 0, 0, 0, WALK_SHIFT_MAX, WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60};
 // master data
 masterData m_mainData {
-  26,                 //char robotVersion;           // software version
-  true,               //bool masterDevice;           // master device flag
+  26,                 //char robotVersion;            // software version
+  true,               //bool masterDevice;            // master device flag
   0,                  //short theCounter;             // main counter
   0,                  //short counterLeft;            // left side counter
-  0,                  //short counterRight;           // right side counter
-  P_STANDGO,          //char patternNow;             // current pattern
+  12,                 //short counterRight;           // right side counter
+  P_STANDGO,          //char patternNow;              // current pattern
   0,                  //short speedLeft;              // left side speed
   0,                  //short speedRight;             // right side speed
   1,                  //short directionLeft;          // left side direction
   1,                  //short directionRight;         // right side direction
   C_NORMAL,           //short currentState;           // current received from other device
   0,                  //short shiftForward;           // shift forward ballance
-  0                   //short directionCorrection;    // direction correction
+  0,                  //short directionCorrection;    // direction correction
+  false,              //bool skipLeft;                // skip left
+  false               //bool skipRight;               // skip right
 };
 //----------------------------------------------------------
 // variable for temporary use
