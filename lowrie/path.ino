@@ -17,88 +17,111 @@ enum diState {
 
 // path parameters structure
 typedef struct pathParameters {
+  short maximalSpeed;
   short maximalStep;
+  short sizeDevider;
   bool stepTurningEnabled;
   bool stepsDistanceCountEnabled;
+  short speedNow;
+  short distanceToTarget;
+  bool onThePath;
 } pathParameters;
 
 // robot state
 pathParameters pathParams = {
-  100,                    // short maximalStep;
-  false,                  // bool stepTurningEnabled;
-  false                   // bool stepsDistanceCountEnabled
+  PATH_MAX_SPEED,           // short maximalSpeed;
+  WALK_SHIFT_MAX,           // short maximalStep;
+  MAIN_ROBOT_SIZE_DEVIDER,  // short sizeDevider;
+  true,                     // bool stepTurningEnabled;
+  false,                    // bool stepsDistanceCountEnabled;
+  0,                        // short speedNow;
+  100,                      // short distanceToTarget;
+  false                     // bool onThePath;
 };
 
-// speed relative value from 0 to 2
-char speedNow = 0;
-// distance to the target mm
-short distanceToTarget = 0;
-// on the path flag
-bool onThePath = false;
-// speed multiplier
-const char speedMax = 2;
+/*
+uses
+m_mainData
+m_legsValue
+*/
 
 // calculate absolute speed
 void _setAbsoluteSpeed(short direction) {
   // walking mode
-  if (distanceToTarget > 0) {
+  if (pathParams.distanceToTarget > 0) {
+    // check max speed
+    if (pathParams.speedNow > pathParams.maximalSpeed) {
+      pathParams.speedNow = pathParams.maximalSpeed;
+    } else if (pathParams.speedNow < - pathParams.maximalSpeed) {
+      pathParams.speedNow = - pathParams.maximalSpeed;
+    }
     // plan to go
     if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
       // go forward
-      if (speedNow < speedMax) {
-        speedNow ++;
+      if (pathParams.speedNow < pathParams.maximalSpeed) {
+        pathParams.speedNow ++;
       }
     } else if ((direction < DI_FORWARD_TURN) && (direction > - DI_FORWARD_TURN)) {
       // go forward slow
-      if (speedNow < speedMax - 1) {
-        speedNow ++;
+      if (pathParams.speedNow < pathParams.maximalSpeed / 2) {
+        pathParams.speedNow ++;
       }
-      if (speedNow > speedMax - 1) {
-        speedNow --;
+      if (pathParams.speedNow > pathParams.maximalSpeed / 2) {
+        pathParams.speedNow --;
       }
     } else if ((direction < DI_FORWARD_STAND) && (direction > - DI_FORWARD_STAND)) {
       // stand and turn
-      if (speedNow > 0) {
-        speedNow --;
+      if (pathParams.speedNow > 0) {
+        pathParams.speedNow --;
       }
-      if (speedNow < 0) {
-        speedNow ++;
+      if (pathParams.speedNow < 0) {
+        pathParams.speedNow ++;
       }
     } else if ((direction < DI_BACKWARD_STAND) && (direction > - DI_BACKWARD_STAND)) {
       // go back slow
-      if (speedNow > -speedMax + 1) {
-        speedNow --;
+      if (pathParams.speedNow > -pathParams.maximalSpeed / 2) {
+        pathParams.speedNow --;
       }
-      if (speedNow < -speedMax + 1) {
-        speedNow ++;
+      if (pathParams.speedNow < -pathParams.maximalSpeed / 2) {
+        pathParams.speedNow ++;
       }
     } else {
       // go back
-      if (speedNow > -speedMax) {
-        speedNow --;
+      if (pathParams.speedNow > -pathParams.maximalSpeed) {
+        pathParams.speedNow --;
       }
     }
   } else {
     // arrived to the destnation
-    if (speedNow > 0) {
-      speedNow --;
+    if (pathParams.speedNow > 0) {
+      pathParams.speedNow --;
     }
-    if (speedNow < 0) {
-      speedNow ++;
+    if (pathParams.speedNow < 0) {
+      pathParams.speedNow ++;
     }
   }
 }
 
 // calculate side speed
-char _sideSpeed(short direction, char speed) {
+short _sideSpeed(short direction, short speed) {
   // forward
   if (direction >= DI_FORWARD_OK) {
-    if (speed < speedMax) {
+    if (speed < pathParams.maximalSpeed) {
+      speed ++;
+    }
+  }
+  if (direction >= DI_FORWARD_FAR_TURN) {
+    if (speed < pathParams.maximalSpeed) {
       speed ++;
     }
   }
   if (direction <= - DI_FORWARD_OK) {
-    if (speed > -speedMax) {
+    if (speed > -pathParams.maximalSpeed) {
+      speed --;
+    }
+  }
+  if (direction <= - DI_FORWARD_FAR_TURN) {
+    if (speed > -pathParams.maximalSpeed) {
       speed --;
     }
   }
@@ -111,34 +134,47 @@ void updatePath(short direction) {
   _setAbsoluteSpeed(direction);
   if (pathParams.stepTurningEnabled) {
     // step turning
-    m_mainData.speedLeft = _sideSpeed(-direction, speedNow);
-    m_mainData.speedRight = _sideSpeed(direction, speedNow);
+    m_mainData.speedLeft = _sideSpeed(-direction, pathParams.speedNow);
+    m_mainData.speedRight = _sideSpeed(direction, pathParams.speedNow);
   } else {
-    m_mainData.speedLeft = speedNow;
-    m_mainData.speedRight = speedNow;
+    m_mainData.speedLeft = pathParams.speedNow;
+    m_mainData.speedRight = pathParams.speedNow;
+  }
+  // set direction
+  if (m_mainData.speedLeft < 0) {
+    m_mainData.speedLeft = - m_mainData.speedLeft;
+    m_mainData.directionLeft = -1;
+  } else {
+    m_mainData.directionLeft = 1;
+  }
+  if (m_mainData.speedRight < 0) {
+    m_mainData.speedRight = - m_mainData.speedRight;
+    m_mainData.directionRight = -1;
+  } else {
+    m_mainData.directionRight = 1;
   }
   // calculated distance to target
   if (pathParams.stepsDistanceCountEnabled) {
     // step size
-    short stepSize = pathParams.maximalStep / ROBOT_SIZE_DEVIDER;
+    short stepSize = pathParams.maximalStep / pathParams.sizeDevider;
     // update distance to target
-    if (distanceToTarget > stepSize) {
-      distanceToTarget -= stepSize;
+    if (pathParams.distanceToTarget > stepSize) {
+      pathParams.distanceToTarget -= stepSize;
     } else {
-      distanceToTarget = 0;
+      pathParams.distanceToTarget = 0;
     }
   }
 }
 
 // calculate new direction
-short calculateNewDirectionPath(char inputState, short wallAngle, short direction) {
+short calculateNewDirectionPath(short inputState, short wallAngle, short direction) {
   if ((direction < DI_FORWARD_FAR_TURN) && (direction > - DI_FORWARD_FAR_TURN)) {
     // direction is close to the target
-    onThePath = true;
+    pathParams.onThePath = true;
   }
   if (inputState == IN_NORMAL) {
     // no obstacle
-    if (!onThePath) {
+    if (!pathParams.onThePath) {
       // stop turning
       if (direction > DI_FORWARD_OK) {
         direction = DI_FORWARD_OK;
@@ -151,8 +187,8 @@ short calculateNewDirectionPath(char inputState, short wallAngle, short directio
   }
   // surface is flat
   // obstacle present
-  if (onThePath) {
-    onThePath = false;
+  if (pathParams.onThePath) {
+    pathParams.onThePath = false;
     switch (inputState) {
       case IN_OBSTACLE_FRONT:
         {
@@ -266,18 +302,5 @@ short calculateNewDirectionPath(char inputState, short wallAngle, short directio
 // set distance to target in cm
 void setDistancePath(short distance) {
   // convert to mm
-  distanceToTarget = distance * 10;
-}
-
-// init path
-void initPath(short stepSize, bool turning, bool counting) {
-  pathParams.maximalStep = stepSize;
-  pathParams.stepTurningEnabled = turning;
-  pathParams.stepsDistanceCountEnabled = counting;
-}
-
-// set side speed
-void setSideSpeed(char speedLeft, char speedRight) {
-  m_mainData.speedLeft = speedLeft;
-  m_mainData.speedRight = speedRight;
+  pathParams.distanceToTarget = distance * 10;
 }
