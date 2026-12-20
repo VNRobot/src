@@ -97,22 +97,16 @@ void setWalkShiftCount(bool walkingModeNow) {
     m_legsValue.fr.shifBuffer = _getLegShiftForward(m_legsValue.fr, m_mainData.speedRight);
     m_legsValue.rl.shifBuffer = _getLegShiftForward(m_legsValue.rl, m_mainData.speedLeft);
     m_legsValue.rr.shifBuffer = _getLegShiftForward(m_legsValue.rr, m_mainData.speedRight);
-    m_legsValue.el.shifBuffer = _getLegShiftForward(m_legsValue.el, m_mainData.speedLeft);
-    m_legsValue.er.shifBuffer = _getLegShiftForward(m_legsValue.er, m_mainData.speedRight);
     // final shift
     m_legsValue.fl.shift = shParam.staticForward + m_legsValue.fl.shifBuffer + shParam.shiftForward;
     m_legsValue.fr.shift = shParam.staticForward + m_legsValue.fr.shifBuffer + shParam.shiftForward;
     m_legsValue.rl.shift = shParam.staticForward + m_legsValue.rl.shifBuffer + shParam.shiftForward;
     m_legsValue.rr.shift = shParam.staticForward + m_legsValue.rr.shifBuffer + shParam.shiftForward;
-    m_legsValue.el.shift = shParam.staticForward + m_legsValue.el.shifBuffer + shParam.shiftForward;
-    m_legsValue.er.shift = shParam.staticForward + m_legsValue.er.shifBuffer + shParam.shiftForward;
   } else {
-    m_legsValue.fl.shift = -WALK_SHIFT_MAX;
-    m_legsValue.fr.shift = -WALK_SHIFT_MAX;
+    m_legsValue.fl.shift = 0;
+    m_legsValue.fr.shift = 0;
     m_legsValue.rl.shift = 0;
     m_legsValue.rr.shift = 0;
-    m_legsValue.el.shift = WALK_SHIFT_MAX;
-    m_legsValue.er.shift = WALK_SHIFT_MAX;
   }
 }
 

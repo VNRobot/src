@@ -10,10 +10,7 @@ Robot legs phase counters
 // main counter
 #define MAIN_NORM_COUNTER_END         24
 // leg lifting delay
-#define WALK_COUNTER_END              28
-
-// fix sync betwwen legs
-short syncFix = 0;
+#define WALK_COUNTER_END              42
 
 /*
 uses
@@ -104,24 +101,15 @@ void updateCounter(bool walkingModeNow) {
   // find liftable leg
   m_legsValue.fl.liftable = false;
   m_legsValue.rl.liftable = false;
-  m_legsValue.el.liftable = false;
   //
   m_legsValue.fr.liftable = false;
   m_legsValue.rr.liftable = false;
-  m_legsValue.er.liftable = false;
   //
-  if (m_mainData.counterLeft == WALK_COUNTER_END * 3) {
-    if (m_mainData.counterRight < (WALK_COUNTER_END / 2)) {
-      syncFix = 1;
-    } else {
-      syncFix = 0;
-    }
-  }
-  if (m_mainData.counterLeft >= WALK_COUNTER_END * 3 + syncFix) {
+  if (m_mainData.counterLeft >= WALK_COUNTER_END * 2) {
     m_mainData.counterLeft = 0;
   }
   if (m_mainData.counterLeft < 0) {
-    m_mainData.counterLeft = WALK_COUNTER_END * 3 - 1;
+    m_mainData.counterLeft = WALK_COUNTER_END * 2 - 1;
   }
   if (m_mainData.counterLeft == 0) {
     m_legsValue.fl.liftable = true;
@@ -129,22 +117,12 @@ void updateCounter(bool walkingModeNow) {
   if (m_mainData.counterLeft == WALK_COUNTER_END) {
     m_legsValue.rl.liftable = true;
   }
-  if (m_mainData.counterLeft == WALK_COUNTER_END * 2) {
-    m_legsValue.el.liftable = true;
-  }
   //
-  if (m_mainData.counterRight == WALK_COUNTER_END * 3) {
-    if ((m_mainData.counterRight - m_mainData.counterLeft) > (WALK_COUNTER_END / 2)) {
-      syncFix = 1;
-    } else {
-      syncFix = 0;
-    }
-  }
-  if (m_mainData.counterRight >= WALK_COUNTER_END * 3 + syncFix) {
+  if (m_mainData.counterRight >= WALK_COUNTER_END * 2) {
     m_mainData.counterRight = 0;
   }
   if (m_mainData.counterRight < 0) {
-    m_mainData.counterRight = WALK_COUNTER_END * 3 - 1;
+    m_mainData.counterRight = WALK_COUNTER_END * 2 - 1;
   }
   if (m_mainData.counterRight == 0) {
     m_legsValue.fr.liftable = true;
@@ -152,50 +130,39 @@ void updateCounter(bool walkingModeNow) {
   if (m_mainData.counterRight == WALK_COUNTER_END) {
     m_legsValue.rr.liftable = true;
   }
-  if (m_mainData.counterRight == WALK_COUNTER_END * 2) {
-    m_legsValue.er.liftable = true;
-  }
 
   // set legs state
   if (walkingModeNow) {
     // set legs in walking state
     m_legsValue.fl.state = _getLegState(m_legsValue.fl);
     m_legsValue.rl.state = _getLegState(m_legsValue.rl);
-    m_legsValue.el.state = _getLegState(m_legsValue.el);
   } else {
     // not walking always linear
     m_legsValue.fl.state = LEG_LINEAR;
     m_legsValue.rl.state = LEG_LINEAR;
-    m_legsValue.el.state = LEG_LINEAR;
   }
   // set legs shift target
   m_legsValue.fl.shifTarget = _getLegShiftTarget(m_legsValue.fl, m_mainData.directionLeft);
   m_legsValue.rl.shifTarget = _getLegShiftTarget(m_legsValue.rl, m_mainData.directionLeft);
-  m_legsValue.el.shifTarget = _getLegShiftTarget(m_legsValue.el, m_mainData.directionLeft);
   // set legs lift target
   m_legsValue.fl.hightTarget = _getLegLiftTarget(m_legsValue.fl);
   m_legsValue.rl.hightTarget = _getLegLiftTarget(m_legsValue.rl);
-  m_legsValue.el.hightTarget = _getLegLiftTarget(m_legsValue.el);
   // set legs state
   if (walkingModeNow) {
     // set legs in walking state
     m_legsValue.fr.state = _getLegState(m_legsValue.fr);
     m_legsValue.rr.state = _getLegState(m_legsValue.rr);
-    m_legsValue.er.state = _getLegState(m_legsValue.er);
   } else {
     // not walking always linear
     m_legsValue.fr.state = LEG_LINEAR;
     m_legsValue.rr.state = LEG_LINEAR;
-    m_legsValue.er.state = LEG_LINEAR;
   }
   // set legs shift target
   m_legsValue.fr.shifTarget = _getLegShiftTarget(m_legsValue.fr, m_mainData.directionRight);
   m_legsValue.rr.shifTarget = _getLegShiftTarget(m_legsValue.rr, m_mainData.directionRight);
-  m_legsValue.er.shifTarget = _getLegShiftTarget(m_legsValue.er, m_mainData.directionRight);
   // set legs lift target
   m_legsValue.fr.hightTarget = _getLegLiftTarget(m_legsValue.fr);
   m_legsValue.rr.hightTarget = _getLegLiftTarget(m_legsValue.rr);
-  m_legsValue.er.hightTarget = _getLegLiftTarget(m_legsValue.er);
 }
 
 // delay

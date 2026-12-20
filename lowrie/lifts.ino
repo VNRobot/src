@@ -81,21 +81,15 @@ void setWalkLiftsCount(bool walkingModeNow) {
     m_legsValue.fr.hightBuffer = _setlegLifting(m_legsValue.fr);
     m_legsValue.rl.hightBuffer = _setlegLifting(m_legsValue.rl);
     m_legsValue.rr.hightBuffer = _setlegLifting(m_legsValue.rr);
-    m_legsValue.el.hightBuffer = _setlegLifting(m_legsValue.el);
-    m_legsValue.er.hightBuffer = _setlegLifting(m_legsValue.er);
     // final
     m_legsValue.fl.hight = patParam.legHightNow + m_legsValue.fl.hightBuffer + sideHightL;
     m_legsValue.fr.hight = patParam.legHightNow + m_legsValue.fr.hightBuffer + sideHightR;
     m_legsValue.rl.hight = patParam.legHightNow + m_legsValue.rl.hightBuffer + sideHightL;
     m_legsValue.rr.hight = patParam.legHightNow + m_legsValue.rr.hightBuffer + sideHightR;
-    m_legsValue.el.hight = patParam.legHightNow + m_legsValue.el.hightBuffer + sideHightL;
-    m_legsValue.er.hight = patParam.legHightNow + m_legsValue.er.hightBuffer + sideHightR;
   } else {
     m_legsValue.fl.hight = patParam.legHightNow;
     m_legsValue.fr.hight = patParam.legHightNow;
     m_legsValue.rl.hight = patParam.legHightNow;
     m_legsValue.rr.hight = patParam.legHightNow;
-    m_legsValue.el.hight = patParam.legHightNow;
-    m_legsValue.er.hight = patParam.legHightNow;
   }
 }

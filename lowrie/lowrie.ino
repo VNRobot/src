@@ -26,10 +26,6 @@ Main file
 
 // pin numbers for servo motors
 enum dPinsServo {
-  EL1_MOTOR = 2,
-  EL2_MOTOR = 3,
-  ER1_MOTOR = 4,
-  ER2_MOTOR = 5,
   FL1_MOTOR = 6,
   FL2_MOTOR = 7,
   FR1_MOTOR = 8,
@@ -132,8 +128,6 @@ typedef struct allLegs {
   leg fr;
   leg rl;
   leg rr;
-  leg el;
-  leg er;
 } allLegs;
 // acc and gyro data structure
 typedef struct accRoll {
@@ -189,12 +183,10 @@ accRoll m_gyroState = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, -WALK_SHIFT_MAX, -WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120,
                        SERVO_HIGHT_LOW, 0, 0, 0, -WALK_SHIFT_MAX, -WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60,
                        SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60,
-                       SERVO_HIGHT_LOW, 0, 0, 0, WALK_SHIFT_MAX, WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 60, 120,
-                       SERVO_HIGHT_LOW, 0, 0, 0, WALK_SHIFT_MAX, WALK_SHIFT_MAX, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60};
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 120, 60};
 // master data
 masterData m_mainData {
-  26,                 //char robotVersion;            // software version
+  27,                 //char robotVersion;            // software version
   true,               //bool masterDevice;            // master device flag
   0,                  //short theCounter;             // main counter
   0,                  //short counterLeft;            // left side counter
@@ -323,15 +315,15 @@ void _attachComponents(void) {
   attachGyro();
   // short legHight, short sizeDevider, bool sensorsEnabled, bool extraInputsEnabled
   attachInputs(SERVO_HIGHT_DEFAULT, MAIN_ROBOT_SIZE_DEVIDER, false, false);
-  // bool frontE, bool rearE, bool extraE
-  attachServo(true, true, true);
+  // bool frontE, bool rearE
+  attachServo(true, true);
 }
 
 // init components
 void _initComponents(bool calibrationMode) {
   // init sensors inputs
   initInputs(calibrationMode);
-  // bool calibrationMode, bool extraEnabled
+  // bool calibrationMode
   initCurrent(calibrationMode);
   // init legs servo motors
   initServo(calibrationMode);
