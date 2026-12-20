@@ -12,6 +12,9 @@ Robot legs phase counters
 // leg lifting delay
 #define WALK_COUNTER_END              28
 
+// fix sync betwwen legs
+short syncFix = 0;
+
 /*
 uses
 m_mainData
@@ -107,7 +110,14 @@ void updateCounter(bool walkingModeNow) {
   m_legsValue.rr.liftable = false;
   m_legsValue.er.liftable = false;
   //
-  if (m_mainData.counterLeft >= WALK_COUNTER_END * 3) {
+  if (m_mainData.counterLeft == WALK_COUNTER_END * 3) {
+    if (m_mainData.counterRight < (WALK_COUNTER_END / 2)) {
+      syncFix = 1;
+    } else {
+      syncFix = 0;
+    }
+  }
+  if (m_mainData.counterLeft >= WALK_COUNTER_END * 3 + syncFix) {
     m_mainData.counterLeft = 0;
   }
   if (m_mainData.counterLeft < 0) {
@@ -123,7 +133,14 @@ void updateCounter(bool walkingModeNow) {
     m_legsValue.el.liftable = true;
   }
   //
-  if (m_mainData.counterRight >= WALK_COUNTER_END * 3) {
+  if (m_mainData.counterRight == WALK_COUNTER_END * 3) {
+    if ((m_mainData.counterRight - m_mainData.counterLeft) > (WALK_COUNTER_END / 2)) {
+      syncFix = 1;
+    } else {
+      syncFix = 0;
+    }
+  }
+  if (m_mainData.counterRight >= WALK_COUNTER_END * 3 + syncFix) {
     m_mainData.counterRight = 0;
   }
   if (m_mainData.counterRight < 0) {
