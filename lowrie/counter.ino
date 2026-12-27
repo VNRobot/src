@@ -10,7 +10,7 @@ Robot legs phase counters
 // main counter
 #define MAIN_NORM_COUNTER_END         24
 // leg lifting delay
-#define WALK_COUNTER_END              42
+#define WALK_COUNTER_END              52
 
 /*
 uses
@@ -49,6 +49,13 @@ short _getLegShiftTarget(leg legData, short direction) {
     legData.shifTarget = direction * WALK_SHIFT_MAX;
   }
   return legData.shifTarget;
+}
+
+short _getLegSwapped(leg legData) {
+  if (legData.state == LEG_LIFTING) {
+    legData.swapped = !legData.swapped;
+  }
+  return legData.swapped;
 }
 
 // get leg lift target
@@ -136,6 +143,9 @@ void updateCounter(bool walkingModeNow) {
     // set legs in walking state
     m_legsValue.fl.state = _getLegState(m_legsValue.fl);
     m_legsValue.rl.state = _getLegState(m_legsValue.rl);
+    //
+    m_legsValue.fl.swapped = _getLegSwapped(m_legsValue.fl);
+    m_legsValue.rl.swapped = _getLegSwapped(m_legsValue.rl);
   } else {
     // not walking always linear
     m_legsValue.fl.state = LEG_LINEAR;
@@ -152,6 +162,9 @@ void updateCounter(bool walkingModeNow) {
     // set legs in walking state
     m_legsValue.fr.state = _getLegState(m_legsValue.fr);
     m_legsValue.rr.state = _getLegState(m_legsValue.rr);
+    //
+    m_legsValue.fr.swapped = _getLegSwapped(m_legsValue.fr);
+    m_legsValue.rr.swapped = _getLegSwapped(m_legsValue.rr);
   } else {
     // not walking always linear
     m_legsValue.fr.state = LEG_LINEAR;

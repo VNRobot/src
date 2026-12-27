@@ -54,8 +54,13 @@ short _calculateMotorAngle(int Hval, int Sval, short motorNum) {
 // move leg motors.
 void _updateLegsGeometry(void) {
   if (servoFlag.frontLegsEnable) {
-    m_legsValue.fl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 1));
-    m_legsValue.fl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 2));
+    if ((m_legsValue.fl.state != LEG_LIFTED) && (m_legsValue.fl.state != LEG_LIFTING)) {
+      m_legsValue.fl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 1));
+      m_legsValue.fl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 2));
+    } else {
+      m_legsValue.fl.angle2 = -90;
+      m_legsValue.fl.angle1 += 40;
+    }
     m_legsValue.fr.angle1 = - servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 1));
     m_legsValue.fr.angle2 = servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 2));
   }
@@ -79,21 +84,23 @@ short _limitMotorValue(short mAngle, int analogAngle) {
     target = 1019;
     skipZero = true;
   }
-  short speed = (target - analogAngle) / 8;
+  short speed = target - analogAngle;
   if (speed < 0) {
     // turn left
-    if (speed < -80) {
+    if (speed < -640) {
       skipZero = true;
     }
+    speed /= 16;
     if (speed < -10) {
       speed = -10;
     }
   }
   if (speed > 0) {
     // turn right
-    if (speed > 80) {
+    if (speed > 640) {
       skipZero = true;
     }
+    speed /= 16;
     if (speed > 10) {
       speed = 10;
     }
@@ -107,16 +114,36 @@ short _limitMotorValue(short mAngle, int analogAngle) {
 // do servo pwm cycle 500, 2500
 void _doPWMServo(void) {
   if (servoFlag.frontLegsEnable) {
-    servo_fl_1.write(_limitMotorValue((m_legsValue.fl.calibration1 + m_legsValue.fl.angle1 + m_legsValue.fl.center1), analogRead(A0)));
-    servo_fl_2.write(_limitMotorValue((m_legsValue.fl.calibration2 + m_legsValue.fl.angle2 + m_legsValue.fl.center2), analogRead(A1)));
-    servo_fr_1.write(_limitMotorValue((m_legsValue.fr.calibration1 + m_legsValue.fr.angle1 + m_legsValue.fr.center1), analogRead(A2)));
-    servo_fr_2.write(_limitMotorValue((m_legsValue.fr.calibration2 + m_legsValue.fr.angle2 + m_legsValue.fr.center2), analogRead(A3)));
+    if (m_legsValue.fl.swapped) {
+      servo_fl_1.write(_limitMotorValue((m_legsValue.fl.calibration1 + m_legsValue.fl.angle2 + m_legsValue.fl.center2), analogRead(A0)));
+      servo_fl_2.write(_limitMotorValue((m_legsValue.fl.calibration2 + m_legsValue.fl.angle1 + m_legsValue.fl.center1), analogRead(A1)));
+    } else {
+      servo_fl_1.write(_limitMotorValue((m_legsValue.fl.calibration1 + m_legsValue.fl.angle1 + m_legsValue.fl.center1), analogRead(A0)));
+      servo_fl_2.write(_limitMotorValue((m_legsValue.fl.calibration2 + m_legsValue.fl.angle2 + m_legsValue.fl.center2), analogRead(A1)));
+    }
+    if (m_legsValue.fr.swapped) {
+      servo_fr_1.write(_limitMotorValue((m_legsValue.fr.calibration1 + m_legsValue.fr.angle2 + m_legsValue.fr.center2), analogRead(A2)));
+      servo_fr_2.write(_limitMotorValue((m_legsValue.fr.calibration2 + m_legsValue.fr.angle1 + m_legsValue.fr.center1), analogRead(A3)));
+    } else {
+      servo_fr_1.write(_limitMotorValue((m_legsValue.fr.calibration1 + m_legsValue.fr.angle1 + m_legsValue.fr.center1), analogRead(A2)));
+      servo_fr_2.write(_limitMotorValue((m_legsValue.fr.calibration2 + m_legsValue.fr.angle2 + m_legsValue.fr.center2), analogRead(A3)));
+    }
   }
   if (servoFlag.rearLegsEnable) {
-    servo_rl_1.write(_limitMotorValue((m_legsValue.rl.calibration1 + m_legsValue.rl.angle1 + m_legsValue.rl.center1), analogRead(A4)));
-    servo_rl_2.write(_limitMotorValue((m_legsValue.rl.calibration2 + m_legsValue.rl.angle2 + m_legsValue.rl.center2), analogRead(A5)));
-    servo_rr_1.write(_limitMotorValue((m_legsValue.rr.calibration1 + m_legsValue.rr.angle1 + m_legsValue.rr.center1), analogRead(A6)));
-    servo_rr_2.write(_limitMotorValue((m_legsValue.rr.calibration2 + m_legsValue.rr.angle2 + m_legsValue.rr.center2), analogRead(A7)));
+    if (m_legsValue.rl.swapped) {
+      servo_rl_1.write(_limitMotorValue((m_legsValue.rl.calibration1 + m_legsValue.rl.angle2 + m_legsValue.rl.center2), analogRead(A4)));
+      servo_rl_2.write(_limitMotorValue((m_legsValue.rl.calibration2 + m_legsValue.rl.angle1 + m_legsValue.rl.center1), analogRead(A5)));
+    } else {
+      servo_rl_1.write(_limitMotorValue((m_legsValue.rl.calibration1 + m_legsValue.rl.angle1 + m_legsValue.rl.center1), analogRead(A4)));
+      servo_rl_2.write(_limitMotorValue((m_legsValue.rl.calibration2 + m_legsValue.rl.angle2 + m_legsValue.rl.center2), analogRead(A5)));
+    }
+    if (m_legsValue.rr.swapped) {
+      servo_rr_1.write(_limitMotorValue((m_legsValue.rr.calibration1 + m_legsValue.rr.angle2 + m_legsValue.rr.center2), analogRead(A6)));
+      servo_rr_2.write(_limitMotorValue((m_legsValue.rr.calibration2 + m_legsValue.rr.angle1 + m_legsValue.rr.center1), analogRead(A7)));
+    } else {
+      servo_rr_1.write(_limitMotorValue((m_legsValue.rr.calibration1 + m_legsValue.rr.angle1 + m_legsValue.rr.center1), analogRead(A6)));
+      servo_rr_2.write(_limitMotorValue((m_legsValue.rr.calibration2 + m_legsValue.rr.angle2 + m_legsValue.rr.center2), analogRead(A7)));
+    }
   }
 }
 

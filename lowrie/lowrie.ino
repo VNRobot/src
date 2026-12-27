@@ -120,6 +120,7 @@ typedef struct leg {
   short calibration2;
   short center1;
   short center2;
+  bool swapped;
 } leg;
 // legs motors structure
 typedef struct allLegs {
@@ -165,10 +166,10 @@ Servo servo_rr_2;
 
 //---------------global variables---------------------------
 // leg values for 4 legs
-allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 90, 270,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 270, 90,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 90, 270,
-                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 270, 90};
+allLegs m_legsValue = {SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 90, 270, false,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 270, 90, false,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 90, 270, false,
+                       SERVO_HIGHT_LOW, 0, 0, 0, 0, 0, LEG_LINEAR, true, 0, 0, 0, 0, 270, 90,  false};
 // master data
 masterData m_mainData {
   27,                 //char robotVersion;            // software version

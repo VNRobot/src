@@ -12,7 +12,7 @@ Robot legs shift forward motion patterns
 // static ballance multiplier
 #define STATIC_BALLANCE_MULIPLIER     4
 // lifted leg speed
-#define LIFTED_SPEED_MAX              10
+#define LIFTED_SPEED_MAX              6
 
 // pattern state structure
 typedef struct shiftParam {
