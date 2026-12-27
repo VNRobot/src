@@ -26,7 +26,6 @@ patternParam patParam = {
 /*
 uses
 m_legsValue
-m_gyroState
 */
 
 // lowering the leg
@@ -55,16 +54,6 @@ short _setlegLifting(leg legData) {
 // get servo motor steps for speed 3 to - 3
 void setWalkLiftsCount(bool walkingModeNow) {
   if (patParam.sideBallanceEnabled) {
-    if (m_gyroState.aRollNow > 1) {
-      if (patParam.sideBallance < SIDE_BALLANCE_MAX) {
-        patParam.sideBallance ++;
-      }
-    } else if (m_gyroState.aRollNow < -1) {
-      if (patParam.sideBallance > -SIDE_BALLANCE_MAX) {
-        patParam.sideBallance --;
-      }
-    }
-    //}
   }
   if (walkingModeNow) {
     // side ballance compensation

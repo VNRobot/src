@@ -33,7 +33,6 @@ shiftParam shParam = {
 /*
 uses
 m_legsValue
-m_gyroState
 */
 
 // shift the leg
@@ -71,7 +70,7 @@ short setBallanceShiftCount(bool master, short staticBallance) {
   // ballance
   if (master) {
     if (shParam.ballanceEnabled) {
-      short staticForwardTemp = (short)(m_gyroState.aPitchNow * STATIC_BALLANCE_MULIPLIER);
+      short staticForwardTemp = 0;
       if ((shParam.staticForward > staticForwardTemp) && (shParam.staticForward > -STATIC_BALLANCE_MAX)) {
         shParam.staticForward --;
       } else if ((shParam.staticForward < staticForwardTemp) && (shParam.staticForward < STATIC_BALLANCE_MAX)) {
