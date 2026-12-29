@@ -177,7 +177,7 @@ masterData m_mainData {
   0,                  //short theCounter;             // main counter
   0,                  //short counterLeft;            // left side counter
   12,                 //short counterRight;           // right side counter
-  P_STANDGO,          //char patternNow;              // current pattern
+  Q_DOSTAND,          //char patternNow;              // current pattern
   PATH_MAX_SPEED,     //short speedLeft;              // left side speed
   PATH_MAX_SPEED,     //short speedRight;             // right side speed
   1,                  //short directionLeft;          // left side direction
@@ -216,11 +216,6 @@ void _doQuickAndOther(char patternNow) {
     case Q_DOLOW:
     {
       setServo(SERVO_HIGHT_LOW, SERVO_HIGHT_LOW, 20);
-    }
-    break;
-    case Q_DOSTAND:
-    {
-      setServo(SERVO_HIGHT_DEFAULT, SERVO_HIGHT_DEFAULT, 20);
     }
     break;
     case Q_DORECOVER:
@@ -263,7 +258,7 @@ void _doCycle(void) {
   // set legs lift
   setWalkLiftsCount(getWalkingModeInTask());
   // === sets m_legsValue.xx.hight
-  updateLegsServoCount();
+  updateLegsServoCount(getWalkingModeInTask());
   // === motors set ===
   doSleepHalfTime();
   doSleepHalfTime();
@@ -332,7 +327,7 @@ void loop() {
     setPatternAndTask(C_NORMAL, GYRO_NORM);
     // get pattern
     m_mainData.patternNow = getPatternOfTask();
-    if (m_mainData.patternNow == P_STANDGO) {
+    if ((m_mainData.patternNow == P_STANDGO) || (m_mainData.patternNow == Q_DOSTAND)) {
       // normal walking to avoid obstacles
       // get and set new direction
       m_mainData.directionCorrection = 0;

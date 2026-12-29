@@ -97,10 +97,12 @@ void _setBeginTask(void) {
   currentTask[0] = Q_SETPRIORITY_HIGH;
   currentTask[1] = Q_DOSTAND;
   currentTask[2] = Q_DOSTAND;
-  currentTask[3] = Q_RESETGIRO;
-  currentTask[4] = P_STANDGO;
-  currentTask[5] = Q_SETPRIORITY_NORM;
-  currentTask[6] = Q_DONE;
+  currentTask[3] = Q_DOSTAND;
+  currentTask[4] = Q_DOSTAND;
+  currentTask[5] = Q_RESETGIRO;
+  currentTask[6] = P_STANDGO;
+  currentTask[7] = Q_SETPRIORITY_NORM;
+  currentTask[8] = Q_DONE;
 }
 
 // set stand walk task

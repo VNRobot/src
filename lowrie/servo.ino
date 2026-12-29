@@ -52,23 +52,28 @@ short _calculateMotorAngle(int Hval, int Sval, short motorNum) {
 }
 
 // move leg motors.
-void _updateLegsGeometry(void) {
-  if (servoFlag.frontLegsEnable) {
-    if ((m_legsValue.fl.state != LEG_LIFTED) && (m_legsValue.fl.state != LEG_LIFTING)) {
-      m_legsValue.fl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 1));
-      m_legsValue.fl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 2));
-    } else {
-      m_legsValue.fl.angle2 = -90;
-      m_legsValue.fl.angle1 += 40;
+void _updateLegsGeometry(bool wakingMode) {
+  if (wakingMode) {
+    if (servoFlag.frontLegsEnable) {
+      if ((m_legsValue.fl.state != LEG_LIFTED) && (m_legsValue.fl.state != LEG_LIFTING)) {
+        m_legsValue.fl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 1));
+        m_legsValue.fl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.fl.hight, m_legsValue.fl.shift, 2));
+      } else {
+        m_legsValue.fl.angle2 = -90;
+        m_legsValue.fl.angle1 += 40;
+      }
+      m_legsValue.fr.angle1 = - servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 1));
+      m_legsValue.fr.angle2 = servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 2));
     }
-    m_legsValue.fr.angle1 = - servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 1));
-    m_legsValue.fr.angle2 = servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.fr.hight, m_legsValue.fr.shift, 2));
-  }
-  if (servoFlag.rearLegsEnable) {
-    m_legsValue.rl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.rl.hight, m_legsValue.rl.shift, 1));
-    m_legsValue.rl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.rl.hight, m_legsValue.rl.shift, 2));
-    m_legsValue.rr.angle1 = - servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 1));
-    m_legsValue.rr.angle2 = servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 2));
+    if (servoFlag.rearLegsEnable) {
+      m_legsValue.rl.angle1 = servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.rl.hight, m_legsValue.rl.shift, 1));
+      m_legsValue.rl.angle2 = - servoFlag.flippedL * (_calculateMotorAngle(m_legsValue.rl.hight, m_legsValue.rl.shift, 2));
+      m_legsValue.rr.angle1 = - servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 1));
+      m_legsValue.rr.angle2 = servoFlag.flippedR * (_calculateMotorAngle(m_legsValue.rr.hight, m_legsValue.rr.shift, 2));
+    }
+  } else {
+    m_legsValue.fl.angle1 += 10;
+    m_legsValue.fl.angle2 = m_legsValue.fl.angle1 + 90;
   }
 }
 
@@ -388,7 +393,7 @@ void setServo(short hi1, short hi2, short timeDelay) {
   m_legsValue.fr.hight = hi2;
   m_legsValue.rl.hight = hi1;
   m_legsValue.rr.hight = hi2;
-  _updateLegsGeometry();
+  _updateLegsGeometry(true);
   _doPWMServo();
   delay(timeDelay);
 }
@@ -400,7 +405,7 @@ void setServoQuick(short angleL, short angleR, short timeDelay) {
 }
 
 // move leg motors.
-void updateLegsServoCount(void) {
-  _updateLegsGeometry();
+void updateLegsServoCount(bool wakingMode) {
+  _updateLegsGeometry(wakingMode);
   _doPWMServo();
 }
